@@ -1,0 +1,190 @@
+import {
+  Alert,
+  Autocomplete,
+  LinearProgress,
+  MenuItem,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  TableSortLabel,
+  TextField,
+  Typography,
+} from '@mui/material'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { Link as RouterLink, useSearchParams } from 'react-router'
+import { api, unwrap } from '../../api/client'
+import { useCountries, usePollutants, useSectors } from '../../api/reference'
+import { useDebounced } from '../../hooks/useDebounced'
+import { nextSort, pageSizes, parseFacilityFilters, toSearchParams, type FacilityFilters } from './facilityFilters'
+
+const sortableColumns = [
+  { key: 'id', label: 'ID' },
+  { key: 'name', label: 'Назва' },
+  { key: 'country', label: 'Країна' },
+] as const
+
+export function FacilitiesPage() {
+  const [params, setParams] = useSearchParams()
+  const filters = parseFacilityFilters(params)
+  const countries = useCountries().data ?? []
+  const sectors = useSectors().data ?? []
+  const pollutants = usePollutants().data ?? []
+
+  // Any filter change goes back to page 1; paging itself keeps the filters.
+  const update = (changes: Partial<FacilityFilters>) =>
+    setParams(toSearchParams({ ...filters, page: 1, ...changes }), { replace: true })
+
+  // The search box updates the URL only after the user stops typing.
+  const [searchText, setSearchText] = useState(filters.search)
+  const debouncedSearch = useDebounced(searchText)
+  useEffect(() => {
+    if (debouncedSearch !== filters.search) update({ search: debouncedSearch })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+
+  const query = useQuery({
+    queryKey: ['facilities', filters],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/facilities', {
+          params: {
+            query: {
+              Search: filters.search || undefined,
+              Country: filters.country || undefined,
+              Sector: filters.sector || undefined,
+              Pollutant: filters.pollutant || undefined,
+              Sort: filters.sort,
+              Page: filters.page,
+              PageSize: filters.pageSize,
+            },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData, // keep the old page visible while the next one loads
+  })
+
+  const rows = query.data?.items ?? []
+  const sortColumn = filters.sort.replace('-', '')
+  const sortDirection = filters.sort.startsWith('-') ? 'desc' : 'asc'
+
+  return (
+    <>
+      <Typography variant="h4" gutterBottom>
+        Підприємства
+      </Typography>
+
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
+        <TextField
+          label="Пошук за назвою"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          sx={{ minWidth: 260 }}
+        />
+        <TextField
+          select
+          label="Країна"
+          value={filters.country}
+          onChange={(e) => update({ country: e.target.value })}
+          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+          sx={{ minWidth: 180 }}
+        >
+          <MenuItem value="">Усі країни</MenuItem>
+          {countries.map((c) => (
+            <MenuItem key={c.code} value={c.code ?? ''}>
+              {c.name}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          label="Сектор"
+          value={filters.sector}
+          onChange={(e) => update({ sector: e.target.value })}
+          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+          sx={{ minWidth: 220 }}
+        >
+          <MenuItem value="">Усі сектори</MenuItem>
+          {sectors.map((s) => (
+            <MenuItem key={s.code} value={s.code ?? ''}>
+              {s.code}. {s.name}
+            </MenuItem>
+          ))}
+        </TextField>
+        <Autocomplete
+          options={pollutants}
+          value={pollutants.find((p) => p.code === filters.pollutant) ?? null}
+          onChange={(_, option) => update({ pollutant: option?.code ?? '' })}
+          getOptionLabel={(option) => option.name ?? option.code ?? ''}
+          isOptionEqualToValue={(a, b) => a.code === b.code}
+          renderInput={(p) => <TextField {...p} label="Звітує про забруднювач" />}
+          sx={{ minWidth: 280 }}
+        />
+      </Stack>
+
+      {query.error && <Alert severity="error">{query.error.message}</Alert>}
+
+      <Paper>
+        {query.isFetching && <LinearProgress />}
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                {sortableColumns.map((column) => (
+                  <TableCell key={column.key} sortDirection={sortColumn === column.key ? sortDirection : false}>
+                    <TableSortLabel
+                      active={sortColumn === column.key}
+                      direction={sortColumn === column.key ? sortDirection : 'asc'}
+                      onClick={() => update({ sort: nextSort(filters.sort, column.key) })}
+                    >
+                      {column.label}
+                    </TableSortLabel>
+                  </TableCell>
+                ))}
+                <TableCell>Місто</TableCell>
+                <TableCell>Сектор</TableCell>
+                <TableCell>Вид діяльності</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((f) => (
+                <TableRow key={f.id} hover>
+                  <TableCell>{f.id}</TableCell>
+                  <TableCell>
+                    <RouterLink to={`/facilities/${f.id}`}>{f.name || '(без назви)'}</RouterLink>
+                  </TableCell>
+                  <TableCell>{f.countryName}</TableCell>
+                  <TableCell>{f.city}</TableCell>
+                  <TableCell>{f.sectorCode}</TableCell>
+                  <TableCell>{f.activityCode}</TableCell>
+                </TableRow>
+              ))}
+              {!query.isLoading && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6}>Нічого не знайдено.</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+        <TablePagination
+          component="div"
+          count={query.data?.totalCount ?? 0}
+          page={filters.page - 1}
+          rowsPerPage={filters.pageSize}
+          rowsPerPageOptions={pageSizes}
+          onPageChange={(_, page) => setParams(toSearchParams({ ...filters, page: page + 1 }))}
+          onRowsPerPageChange={(e) => update({ pageSize: Number(e.target.value) })}
+          labelRowsPerPage="Рядків на сторінці:"
+          labelDisplayedRows={({ from, to, count }) => `${from}–${to} з ${count}`}
+        />
+      </Paper>
+    </>
+  )
+}

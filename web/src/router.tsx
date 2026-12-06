@@ -4,6 +4,8 @@ import { AppLayout } from './layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MapPage } from './pages/MapPage'
+import { FacilitiesPage } from './pages/facilities/FacilitiesPage'
+import { FacilityPage } from './pages/facilities/FacilityPage'
 import { ComingSoon, ForbiddenPage, NotFoundPage } from './pages/StatusPages'
 
 export const router = createBrowserRouter([
@@ -12,7 +14,8 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <DashboardPage /> },
       { path: '/map', element: <MapPage /> },
-      { path: '/facilities', element: <ComingSoon title="Підприємства" /> },
+      { path: '/facilities', element: <FacilitiesPage /> },
+      { path: '/facilities/:id', element: <FacilityPage /> },
       {
         path: '/assessments',
         element: (

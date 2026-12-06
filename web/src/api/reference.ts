@@ -27,3 +27,11 @@ export function usePollutants() {
     ...forever,
   })
 }
+
+export function useSectors() {
+  return useQuery({
+    queryKey: ['sectors'],
+    queryFn: () => unwrap(api.GET('/api/v1/sectors')),
+    ...forever,
+  })
+}
