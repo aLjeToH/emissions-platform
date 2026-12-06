@@ -2,6 +2,9 @@ using System.Globalization;
 using System.Reflection;
 using Emissions.Api.Authentication;
 using Emissions.Api.ErrorHandling;
+using Emissions.Api.Health;
+using Emissions.Api.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Emissions.Api.Validation;
 using Emissions.Application;
 using Emissions.Infrastructure;
@@ -27,6 +30,7 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddJwtAuthentication();
+    builder.Services.AddApiRateLimiting(builder.Configuration);
 
     builder.Services.AddControllers(options =>
     {
@@ -87,9 +91,15 @@ try
     app.UseHttpsRedirection();
 
     app.UseAuthentication();
+    // After authentication: the global limiter partitions by signed-in user or by IP address.
+    app.UseRateLimiter();
     app.UseAuthorization();
 
     app.MapControllers();
+
+    app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthResponseWriter.WriteAsync })
+        .AllowAnonymous()
+        .DisableRateLimiting(); // monitoring must not be throttled
 
     await app.RunAsync();
 }

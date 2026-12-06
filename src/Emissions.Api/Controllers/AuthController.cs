@@ -1,7 +1,9 @@
 using Emissions.Api.Authentication;
+using Emissions.Api.RateLimiting;
 using Emissions.Application.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Emissions.Api.Controllers;
 
@@ -14,6 +16,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     /// <summary>Registers a new user with the Analyst role.</summary>
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<CurrentUserDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -31,6 +34,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
@@ -42,6 +46,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     /// <summary>Exchanges a refresh token for a new pair. Each refresh token works only once.</summary>
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingSetup.AuthPolicy)]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Refresh(RefreshRequest request, CancellationToken cancellationToken)

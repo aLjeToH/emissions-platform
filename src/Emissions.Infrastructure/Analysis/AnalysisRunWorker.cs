@@ -1,4 +1,5 @@
 using Emissions.Domain.Analysis;
+using Emissions.Infrastructure.Caching;
 using Emissions.Infrastructure.Persistence.App;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,7 @@ namespace Emissions.Infrastructure.Analysis;
 internal sealed partial class AnalysisRunWorker(
     AnalysisQueue queue,
     IServiceScopeFactory scopeFactory,
+    YearCacheInvalidator cacheInvalidator,
     TimeProvider timeProvider,
     ILogger<AnalysisRunWorker> logger) : BackgroundService
 {
@@ -87,6 +89,9 @@ internal sealed partial class AnalysisRunWorker(
             var result = await runner.RunForYearAsync(run.Year, stoppingToken);
             run.Complete(timeProvider.GetUtcNow(), result.CasesCount, result.InferenceRunId);
             LogRunCompleted(logger, run.Id, run.Year, result.CasesCount, result.InferenceRunId);
+
+            // New conclusions for the year: cached statistics and summaries of that year are outdated.
+            cacheInvalidator.Invalidate(run.Year);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {

@@ -1,10 +1,12 @@
 using Emissions.Application.Analysis;
 using Emissions.Application.Assessments;
 using Emissions.Infrastructure.Analysis;
+using Emissions.Infrastructure.Caching;
 using Emissions.Application.Auth;
 using Emissions.Application.Facilities;
 using Emissions.Application.References;
 using Emissions.Application.Rules;
+using Emissions.Application.Users;
 using Emissions.Infrastructure.Rules;
 using Emissions.Application.Stats;
 using Emissions.Infrastructure.Persistence.Sql;
@@ -51,13 +53,26 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options
             .UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", AppDbContext.Schema)));
 
-        services.AddScoped<IReferenceDataQueries, ReferenceDataQueries>();
+        // Cache: decorators around the query classes (the controllers do not know about the cache).
+        services.AddMemoryCache();
+        services.AddSingleton<QueryCache>();
+        services.AddSingleton<YearCacheInvalidator>();
+
+        services.AddScoped<ReferenceDataQueries>();
+        services.AddScoped<IReferenceDataQueries>(sp => new CachedReferenceDataQueries(
+            sp.GetRequiredService<ReferenceDataQueries>(), sp.GetRequiredService<QueryCache>()));
+
         services.AddScoped<IFacilityQueries, FacilityQueries>();
-        services.AddScoped<IAssessmentQueries, AssessmentQueries>();
+
+        services.AddScoped<AssessmentQueries>();
+        services.AddScoped<IAssessmentQueries>(sp => new CachedAssessmentQueries(
+            sp.GetRequiredService<AssessmentQueries>(), sp.GetRequiredService<QueryCache>(), sp.GetRequiredService<YearCacheInvalidator>()));
 
         // Dapper: heavy aggregations and stored procedure calls.
         services.AddSingleton(new SqlConnectionFactory(connectionString));
-        services.AddScoped<IStatsQueries, StatsQueries>();
+        services.AddScoped<StatsQueries>();
+        services.AddScoped<IStatsQueries>(sp => new CachedStatsQueries(
+            sp.GetRequiredService<StatsQueries>(), sp.GetRequiredService<QueryCache>(), sp.GetRequiredService<YearCacheInvalidator>()));
 
         // Analysis runs: in-memory queue + one background worker that calls es.usp_RunInference.
         services.AddSingleton<AnalysisQueue>();
@@ -67,6 +82,11 @@ public static class DependencyInjection
 
         // Knowledge base: rules with RowVersion and audit.
         services.AddScoped<IRuleService, RuleService>();
+
+        // GET /health: can the API reach the database through both contexts?
+        services.AddHealthChecks()
+            .AddDbContextCheck<EmissionsDwContext>("thesis-database")
+            .AddDbContextCheck<AppDbContext>("app-schema");
 
         AddIdentityAndTokens(services, configuration);
 
@@ -99,5 +119,6 @@ public static class DependencyInjection
         services.AddScoped<TokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IdentitySeeder>();
+        services.AddScoped<IUserAdminService, UserAdminService>();
     }
 }

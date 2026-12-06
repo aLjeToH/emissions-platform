@@ -10,12 +10,18 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Emissions.Application\Emissions.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unit tests may use internal classes (cache, queue) without making them public. -->
+    <InternalsVisibleTo Include="Emissions.UnitTests" />
   </ItemGroup>
 
 </Project>
