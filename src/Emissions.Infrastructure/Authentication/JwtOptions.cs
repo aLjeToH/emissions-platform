@@ -35,4 +35,12 @@ public sealed class JwtOptions
 
     [Range(1, 30)]
     public int RefreshTokenDays { get; init; } = 7;
+
+    /// <summary>
+    /// A refresh token replaced less than this many seconds ago is still accepted once more and gets a new pair
+    /// instead of "reuse detected". Covers two tabs or a reload that refresh at the same moment, and a response
+    /// the browser never received (page closed). 0 turns it off.
+    /// </summary>
+    [Range(0, 60)]
+    public int RefreshReuseLeewaySeconds { get; init; } = 10;
 }

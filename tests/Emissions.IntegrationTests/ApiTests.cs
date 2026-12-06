@@ -7,6 +7,7 @@ using Emissions.Application.Facilities;
 using Emissions.Application.Rules;
 using Emissions.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace Emissions.IntegrationTests;
 
@@ -51,6 +52,60 @@ public class AuthAndRolesTests(ApiFixture api)
         // Without the cookie (another client) refresh is impossible.
         using var other = api.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await other.PostAsync("/api/v1/auth/refresh", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Parallel_refreshes_with_the_same_token_both_get_a_working_pair()
+    {
+        // Two tabs (or a reload) refresh at the same moment with the same token: nobody is logged out.
+        var first = await NewUserTokensAsync();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2)
+            .Select(_ => api.Client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = first.RefreshToken })));
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var pair = await response.Content.ReadFromJsonAsync<TokenResponse>();
+            var next = await api.Client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = pair!.RefreshToken });
+            Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Reusing_a_replaced_token_after_the_leeway_revokes_every_session()
+    {
+        var (email, first) = await NewUserAsync();
+        var refresh = await api.Client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = first.RefreshToken });
+        var second = await refresh.Content.ReadFromJsonAsync<TokenResponse>();
+
+        // Pretend the rotation happened a minute ago (the leeway is 10 seconds).
+        await api.ExecuteSqlAsync(
+            """
+            UPDATE t SET RevokedAt = DATEADD(MINUTE, -1, t.RevokedAt)
+            FROM app.RefreshTokens t JOIN app.AspNetUsers u ON u.Id = t.UserId
+            WHERE u.Email = @email AND t.RevokedReason = 'Rotated'
+            """,
+            new SqlParameter("@email", email));
+
+        var reuse = await api.Client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = first.RefreshToken });
+        Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
+
+        // Treated as theft: the valid token of the same user is revoked too.
+        var afterReuse = await api.Client.PostAsJsonAsync("/api/v1/auth/refresh", new { refreshToken = second!.RefreshToken });
+        Assert.Equal(HttpStatusCode.Unauthorized, afterReuse.StatusCode);
+    }
+
+    private async Task<TokenResponse> NewUserTokensAsync() => (await NewUserAsync()).Tokens;
+
+    /// <summary>A new user per test, so revoking tokens does not touch the demo users of other tests.</summary>
+    private async Task<(string Email, TokenResponse Tokens)> NewUserAsync()
+    {
+        var email = $"it-{Guid.NewGuid():N}@example.test";
+        const string password = "Integration-Test-1!";
+        (await api.Client.PostAsJsonAsync("/api/v1/auth/register", new { email, password })).EnsureSuccessStatusCode();
+        var login = await api.Client.PostAsJsonAsync("/api/v1/auth/login", new { email, password });
+        return (email, (await login.Content.ReadFromJsonAsync<TokenResponse>())!);
     }
 
     [Fact]

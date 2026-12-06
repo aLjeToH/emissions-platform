@@ -50,6 +50,7 @@ public sealed class ApiFixture : IAsyncLifetime
             Password = ApiDbPassword,
             TrustServerCertificate = true,
         }.ConnectionString;
+        _apiConnection = connection;
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -83,6 +84,18 @@ public sealed class ApiFixture : IAsyncLifetime
 
     /// <summary>A new client with its own cookie container (like a separate browser).</summary>
     public HttpClient CreateClient() => _factory!.CreateClient();
+
+    private string _apiConnection = string.Empty;
+
+    /// <summary>Runs a statement against the test database (to set up states the API cannot create, e.g. old tokens).</summary>
+    public async Task ExecuteSqlAsync(string sql, params SqlParameter[] parameters)
+    {
+        await using var connection = new SqlConnection(_apiConnection);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.AddRange(parameters);
+        await command.ExecuteNonQueryAsync();
+    }
 
     /// <summary>A client that sends the access token of the given user.</summary>
     public async Task<HttpClient> ClientForAsync(string email, string password = DemoPassword)
