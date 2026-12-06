@@ -3,6 +3,7 @@ import { RequireRole } from './auth/RequireRole'
 import { AppLayout } from './layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
+import { MapPage } from './pages/MapPage'
 import { ComingSoon, ForbiddenPage, NotFoundPage } from './pages/StatusPages'
 
 export const router = createBrowserRouter([
@@ -10,7 +11,7 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/', element: <DashboardPage /> },
-      { path: '/map', element: <ComingSoon title="Мапа" /> },
+      { path: '/map', element: <MapPage /> },
       { path: '/facilities', element: <ComingSoon title="Підприємства" /> },
       {
         path: '/assessments',

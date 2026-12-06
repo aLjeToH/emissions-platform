@@ -38,6 +38,7 @@ export function StatsFilters({ filters }: { filters: ReturnType<typeof useStatsF
         label="Країна"
         value={values.country}
         onChange={(e) => update({ country: e.target.value })}
+        slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
         sx={{ minWidth: 200 }}
       >
         <MenuItem value="">Усі країни</MenuItem>
