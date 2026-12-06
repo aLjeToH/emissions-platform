@@ -1,0 +1,102 @@
+using Emissions.Application.Analysis;
+using Emissions.Application.Common;
+using Emissions.Application.References;
+using Emissions.Domain.Analysis;
+using Emissions.Infrastructure.Persistence.App;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Emissions.Infrastructure.Analysis;
+
+internal sealed partial class AnalysisRunService(
+    AppDbContext db,
+    AnalysisQueue queue,
+    IReferenceDataQueries references,
+    TimeProvider timeProvider,
+    ILogger<AnalysisRunService> logger) : IAnalysisRunService
+{
+    // SQL Server error numbers for a duplicate key in a unique index / constraint.
+    private const int UniqueIndexViolation = 2601;
+    private const int UniqueConstraintViolation = 2627;
+
+    public async Task<QueueAnalysisResult> QueueAsync(int year, string requestedBy, CancellationToken cancellationToken)
+    {
+        var years = await references.GetYearsAsync(cancellationToken);
+        if (!years.Contains(year))
+        {
+            return new QueueAnalysisResult(QueueAnalysisOutcome.NoDataForYear, null);
+        }
+
+        // Fast path: an active run already exists.
+        var active = await FindActiveAsync(year, cancellationToken);
+        if (active is not null)
+        {
+            return new QueueAnalysisResult(QueueAnalysisOutcome.AlreadyActive, ToDto(active));
+        }
+
+        var run = AnalysisRun.Queue(year, requestedBy, timeProvider.GetUtcNow());
+        db.AnalysisRuns.Add(run);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
+        {
+            // Race: another request queued the same year between our check and our insert.
+            // The filtered unique index UX_AnalysisRuns_Year_Active rejected the second row.
+            db.Entry(run).State = EntityState.Detached;
+            active = await FindActiveAsync(year, cancellationToken);
+            return new QueueAnalysisResult(QueueAnalysisOutcome.AlreadyActive, active is null ? null : ToDto(active));
+        }
+
+        queue.Enqueue(run.Id);
+        LogRunQueued(logger, run.Id, year, requestedBy);
+
+        return new QueueAnalysisResult(QueueAnalysisOutcome.Queued, ToDto(run));
+    }
+
+    public async Task<AnalysisRunDto?> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        var run = await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        return run is null ? null : ToDto(run);
+    }
+
+    public async Task<PagedResult<AnalysisRunDto>> ListAsync(AnalysisRunListQuery query, CancellationToken cancellationToken)
+    {
+        var total = await db.AnalysisRuns.CountAsync(cancellationToken);
+        var runs = await db.AnalysisRuns
+            .AsNoTracking()
+            .OrderByDescending(r => r.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<AnalysisRunDto>(runs.Select(ToDto).ToList(), query.Page, query.PageSize, total);
+    }
+
+    private Task<AnalysisRun?> FindActiveAsync(int year, CancellationToken cancellationToken) =>
+        db.AnalysisRuns
+            .AsNoTracking()
+            .Where(r => r.Year == year && (r.Status == AnalysisRunStatus.Queued || r.Status == AnalysisRunStatus.Running))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    internal static AnalysisRunDto ToDto(AnalysisRun run) => new(
+        run.Id,
+        run.Year,
+        run.Status.ToString(),
+        run.RequestedBy,
+        run.CreatedAt,
+        run.StartedAt,
+        run.FinishedAt,
+        run.StartedAt is not null && run.FinishedAt is not null
+            ? Math.Round((run.FinishedAt.Value - run.StartedAt.Value).TotalSeconds, 1)
+            : null,
+        run.ProcessedCount,
+        run.InferenceRunId,
+        run.Error);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Analysis run {RunId} for year {Year} queued by {UserId}")]
+    private static partial void LogRunQueued(ILogger logger, int runId, int year, string userId);
+}

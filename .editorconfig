@@ -392,3 +392,7 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 # (Method_State_ExpectedResult), so CA1707 is turned off here only.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# EF Core migrations are generated code; CA1861 (constant arrays) fires on composite index columns there.
+[src/Emissions.Infrastructure/Persistence/App/Migrations/**.cs]
+dotnet_diagnostic.CA1861.severity = none

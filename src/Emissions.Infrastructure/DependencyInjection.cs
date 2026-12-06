@@ -1,4 +1,6 @@
+using Emissions.Application.Analysis;
 using Emissions.Application.Assessments;
+using Emissions.Infrastructure.Analysis;
 using Emissions.Application.Auth;
 using Emissions.Application.Facilities;
 using Emissions.Application.References;
@@ -54,6 +56,12 @@ public static class DependencyInjection
         // Dapper: heavy aggregations and stored procedure calls.
         services.AddSingleton(new SqlConnectionFactory(connectionString));
         services.AddScoped<IStatsQueries, StatsQueries>();
+
+        // Analysis runs: in-memory queue + one background worker that calls es.usp_RunInference.
+        services.AddSingleton<AnalysisQueue>();
+        services.AddScoped<InferenceRunner>();
+        services.AddScoped<IAnalysisRunService, AnalysisRunService>();
+        services.AddHostedService<AnalysisRunWorker>();
 
         AddIdentityAndTokens(services, configuration);
 

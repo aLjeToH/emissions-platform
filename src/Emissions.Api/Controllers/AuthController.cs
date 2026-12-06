@@ -1,5 +1,5 @@
+using Emissions.Api.Authentication;
 using Emissions.Application.Auth;
-using Emissions.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -73,9 +73,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return user is null ? Unauthorized() : Ok(user);
     }
 
-    private string CurrentUserId() =>
-        User.FindFirst(JwtOptions.UserIdClaimType)?.Value
-        ?? throw new InvalidOperationException("Authenticated user has no 'sub' claim.");
+    private string CurrentUserId() => User.GetRequiredUserId();
 
     private ObjectResult ToProblem<T>(AuthResult<T> result)
     {
