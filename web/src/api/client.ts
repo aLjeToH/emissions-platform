@@ -1,0 +1,84 @@
+import createClient from 'openapi-fetch'
+import type { components, paths } from './schema'
+
+export type Schemas = components['schemas']
+
+// The access token lives only in memory (never in localStorage): a page script cannot
+// find it after a reload, and it expires in 15 minutes. The refresh token is an HttpOnly
+// cookie set by the API, so JavaScript cannot read it at all.
+let accessToken: string | null = null
+const sessionEndedListeners = new Set<() => void>()
+
+export const tokenStore = {
+  get: () => accessToken,
+  set: (token: string | null) => {
+    accessToken = token
+  },
+  /** Called when the session cannot be refreshed any more (log in again). */
+  onSessionEnded: (listener: () => void) => {
+    sessionEndedListeners.add(listener)
+    return () => {
+      sessionEndedListeners.delete(listener)
+    }
+  },
+}
+
+let refreshInFlight: Promise<boolean> | null = null
+
+/**
+ * Gets a new access token with the refresh cookie. Several requests that fail with 401
+ * at the same time share one refresh call: the refresh token works only once.
+ */
+export function refreshAccessToken(): Promise<boolean> {
+  refreshInFlight ??= (async () => {
+    try {
+      const response = await fetch('/api/v1/auth/refresh', { method: 'POST' })
+      if (!response.ok) {
+        tokenStore.set(null)
+        return false
+      }
+      const tokens = (await response.json()) as Schemas['TokenResponse']
+      tokenStore.set(tokens.accessToken ?? null)
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+const isAuthCall = (url: string) => /\/api\/v1\/auth\/(login|refresh|register)/.test(url)
+
+/** fetch with the bearer token; on 401 refreshes once and repeats the request. */
+async function authFetch(request: Request): Promise<Response> {
+  const retry = request.clone()
+  const send = (r: Request) => {
+    const token = tokenStore.get()
+    if (token) r.headers.set('Authorization', `Bearer ${token}`)
+    return fetch(r)
+  }
+
+  const response = await send(request)
+  if (response.status !== 401 || isAuthCall(request.url)) {
+    return response
+  }
+
+  if (await refreshAccessToken()) {
+    return send(retry)
+  }
+
+  sessionEndedListeners.forEach((listener) => listener())
+  return response
+}
+
+export const api = createClient<paths>({ baseUrl: '', fetch: authFetch })
+
+/** Title of an RFC 7807 problem response, or a generic message. */
+export function problemTitle(error: unknown, fallback = 'Something went wrong.'): string {
+  if (error && typeof error === 'object' && 'title' in error && typeof error.title === 'string') {
+    return error.title
+  }
+  return fallback
+}
