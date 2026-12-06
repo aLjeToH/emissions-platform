@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Emissions.Api.ErrorHandling;
+using Emissions.Infrastructure;
 using Serilog;
 
 // Bootstrap logger: catches errors that happen before the host (and its configuration) is built.
@@ -17,6 +18,13 @@ try
         .ReadFrom.Configuration(builder.Configuration)
         .ReadFrom.Services(services)
         .Enrich.FromLogContext());
+
+    // Connection string comes from configuration (User Secrets in Development, environment variables in Docker).
+    var connectionString = builder.Configuration.GetConnectionString("EmissionsDw")
+        ?? throw new InvalidOperationException(
+            "Connection string 'EmissionsDw' is not configured. Set it with dotnet user-secrets or the ConnectionStrings__EmissionsDw environment variable.");
+
+    builder.Services.AddInfrastructure(connectionString);
 
     builder.Services.AddControllers();
 
