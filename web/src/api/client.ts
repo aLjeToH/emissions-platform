@@ -89,3 +89,10 @@ export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>)
   if (data === undefined) throw new Error(problemTitle(error))
   return data
 }
+
+/** Messages of a 400 ValidationProblemDetails ("Conditions[0].Value: ..."), or an empty list. */
+export function validationMessages(error: unknown): string[] {
+  if (!error || typeof error !== 'object' || !('errors' in error)) return []
+  const errors = error.errors as Record<string, string[]> | null
+  return Object.entries(errors ?? {}).flatMap(([field, messages]) => messages.map((m) => `${field}: ${m}`))
+}

@@ -4,6 +4,9 @@ import { AppLayout } from './layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MapPage } from './pages/MapPage'
+import { AuditPage } from './pages/rules/AuditPage'
+import { RulePage } from './pages/rules/RulePage'
+import { RulesPage } from './pages/rules/RulesPage'
 import { AnalysisRunsPage } from './pages/AnalysisRunsPage'
 import { AssessmentPage } from './pages/assessments/AssessmentPage'
 import { AssessmentsPage } from './pages/assessments/AssessmentsPage'
@@ -47,7 +50,15 @@ export const router = createBrowserRouter([
         path: '/rules',
         element: (
           <RequireRole roles={['Admin']}>
-            <ComingSoon title="База знань" />
+            <RulesPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/rules/:id',
+        element: (
+          <RequireRole roles={['Admin']}>
+            <RulePage />
           </RequireRole>
         ),
       },
@@ -55,7 +66,7 @@ export const router = createBrowserRouter([
         path: '/audit',
         element: (
           <RequireRole roles={['Admin']}>
-            <ComingSoon title="Журнал змін" />
+            <AuditPage />
           </RequireRole>
         ),
       },
