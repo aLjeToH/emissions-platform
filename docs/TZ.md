@@ -63,7 +63,7 @@ EU Emissions Platform — вебзастосунок для перегляду �
 | Фонові задачі | `BackgroundService` + `System.Threading.Channels` |
 | Кешування | `IMemoryCache` (за бажанням Redis на пізніх етапах) |
 | Тести | xUnit, FluentAssertions, NSubstitute, `WebApplicationFactory`, Testcontainers (SQL Server) |
-| Фронтенд | Node 24 LTS (узгоджено 2026-12-06; Node 20 більше не підтримується), React 18 + TypeScript (Vite), React Router, TanStack Query, Recharts, Leaflet |
+| Фронтенд | Node 26 LTS (узгоджено 2026-12-06: на момент встановлення поточна LTS — 26, Node 24 уже на підтримці, Node 20 не підтримується), React 18 + TypeScript (Vite), React Router, TanStack Query, Recharts, Leaflet |
 | Інфраструктура | Docker, docker-compose, GitHub Actions |
 
 **Структура репозиторію:**
