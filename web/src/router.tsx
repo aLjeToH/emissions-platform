@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { RequireRole } from './auth/RequireRole'
 import { AppLayout } from './layout/AppLayout'
+import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { ComingSoon, ForbiddenPage, NotFoundPage } from './pages/StatusPages'
 
@@ -8,7 +9,7 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: '/', element: <ComingSoon title="Огляд" /> },
+      { path: '/', element: <DashboardPage /> },
       { path: '/map', element: <ComingSoon title="Мапа" /> },
       { path: '/facilities', element: <ComingSoon title="Підприємства" /> },
       {

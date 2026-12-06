@@ -82,3 +82,10 @@ export function problemTitle(error: unknown, fallback = 'Щось пішло н�
   }
   return fallback
 }
+
+/** For TanStack Query: returns the data or throws, so the query gets an error state. */
+export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
+  const { data, error } = await request
+  if (data === undefined) throw new Error(problemTitle(error))
+  return data
+}
