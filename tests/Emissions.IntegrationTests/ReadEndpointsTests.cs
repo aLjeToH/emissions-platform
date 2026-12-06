@@ -60,6 +60,11 @@ public class ReadEndpointsTests(ApiFixture api)
         var critical = await analyst.GetFromJsonAsync<PagedResult<AssessmentListItemDto>>("/api/v1/assessments?year=2021&priority=4&country=PL&pageSize=5");
         Assert.All(critical!.Items, a => Assert.Equal("CRITICAL", a.Priority.Code));
 
+        var byFacility = await analyst.GetFromJsonAsync<PagedResult<AssessmentListItemDto>>($"/api/v1/assessments?facilityId={Belchatow}&pageSize=100");
+        Assert.NotEmpty(byFacility!.Items);
+        Assert.All(byFacility.Items, a => Assert.Equal(Belchatow, a.FacilityId));
+        Assert.Equal(3, byFacility.Items.Select(a => a.Year).Distinct().Count()); // conclusions 2020-2022 in the seed
+
         var details = await analyst.GetFromJsonAsync<AssessmentDetailsDto>($"/api/v1/assessments/{Belchatow}/NOX/2021");
         Assert.Equal(2022, details!.ForecastYear);
         Assert.NotEmpty(details.Rules);

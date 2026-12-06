@@ -24,8 +24,17 @@ internal sealed class AssessmentQueries(EmissionsDwContext db) : IAssessmentQuer
         var cases =
             from c in db.AssessmentCase
             join r in db.AssessmentResult on c.CaseId equals r.CaseId
-            where c.Year == query.Year
             select new { c, r };
+
+        if (query.Year is not null)
+        {
+            cases = cases.Where(x => x.c.Year == query.Year);
+        }
+
+        if (query.FacilityId is not null)
+        {
+            cases = cases.Where(x => x.c.FacilitySk == query.FacilityId);
+        }
 
         if (query.Priority is not null)
         {

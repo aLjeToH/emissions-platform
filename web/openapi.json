@@ -227,6 +227,14 @@
             }
           },
           {
+            "name": "FacilityId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
             "name": "Priority",
             "in": "query",
             "schema": {

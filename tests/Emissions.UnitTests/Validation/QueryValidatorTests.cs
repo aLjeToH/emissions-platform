@@ -156,6 +156,13 @@ public class AssessmentQueryValidatorTests
             .ShouldHaveValidationErrorFor(q => q.Year);
     }
 
+    [Fact]
+    public void Search_by_facility_does_not_need_year()
+    {
+        new AssessmentSearchQueryValidator().TestValidate(new AssessmentSearchQuery { FacilityId = 88920 })
+            .ShouldNotHaveAnyValidationErrors();
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(5)]

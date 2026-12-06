@@ -212,6 +212,7 @@ export interface paths {
             parameters: {
                 query?: {
                     Year?: number;
+                    FacilityId?: number;
                     Priority?: number;
                     Country?: string;
                     Sector?: string;
