@@ -25,6 +25,11 @@
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Validation">
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Tests">
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

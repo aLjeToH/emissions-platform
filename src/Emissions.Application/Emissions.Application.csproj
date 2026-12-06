@@ -1,7 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk"><!-- Application: services, DTOs, validators, interfaces. Depends only on Domain. -->
+<Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Application: services, DTOs, validators, interfaces. Depends only on Domain. -->
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Emissions.Domain\Emissions.Domain.csproj" />
   </ItemGroup>
+
 </Project>

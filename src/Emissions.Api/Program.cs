@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Reflection;
 using Emissions.Api.Authentication;
 using Emissions.Api.ErrorHandling;
+using Emissions.Api.Validation;
+using Emissions.Application;
 using Emissions.Infrastructure;
 using Emissions.Infrastructure.Identity;
 using Microsoft.OpenApi;
@@ -22,10 +24,17 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext());
 
+    builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddJwtAuthentication();
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers(options =>
+    {
+        // FluentValidation is the single source of input rules: MVC must not add its own
+        // implicit [Required] for non-nullable reference types (e.g. RegisterRequest.Email).
+        options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+        options.Filters.Add<FluentValidationFilter>();
+    });
 
     // Errors: RFC 7807 ProblemDetails for exceptions and for empty error status codes (401, 403, 404, 405...).
     builder.Services.AddProblemDetails(options =>

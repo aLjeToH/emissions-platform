@@ -1,18 +1,16 @@
-using System.ComponentModel.DataAnnotations;
+using Emissions.Application.Common.Validation;
+using FluentValidation;
 
 namespace Emissions.Application.Stats;
 
 /// <summary>Year and pollutant: kilograms of different pollutants cannot be added up, so both are required.</summary>
 public class YearPollutantQuery
 {
-    [Required, Range(1900, 2100)]
     public int? Year { get; init; }
 
-    [Required, StringLength(50)]
     public string? Pollutant { get; init; }
 
     /// <summary>Optional ISO country code.</summary>
-    [StringLength(10)]
     public string? Country { get; init; }
 }
 
@@ -20,29 +18,50 @@ public sealed class TopEmittersQuery : YearPollutantQuery
 {
     public const int MaxLimit = 100;
 
-    [Range(1, MaxLimit)]
     public int Limit { get; init; } = 10;
 }
 
-public sealed class CountryTrendQuery : IValidatableObject
+public sealed class CountryTrendQuery
 {
-    [Required, StringLength(10)]
     public string? Country { get; init; }
 
-    [Required, StringLength(50)]
     public string? Pollutant { get; init; }
 
-    [Range(1900, 2100)]
     public int? From { get; init; }
 
-    [Range(1900, 2100)]
     public int? To { get; init; }
+}
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+public sealed class YearPollutantQueryValidator : AbstractValidator<YearPollutantQuery>
+{
+    public YearPollutantQueryValidator()
     {
-        if (From is not null && To is not null && From > To)
-        {
-            yield return new ValidationResult("'from' must not be greater than 'to'.", [nameof(From), nameof(To)]);
-        }
+        RuleFor(q => q.Year).NotNull().Year();
+        RuleFor(q => q.Pollutant).NotEmpty().PollutantCode();
+        RuleFor(q => q.Country).CountryCode().When(q => q.Country is not null);
+    }
+}
+
+public sealed class TopEmittersQueryValidator : AbstractValidator<TopEmittersQuery>
+{
+    public TopEmittersQueryValidator()
+    {
+        // Rules of the base query plus the limit.
+        Include(new YearPollutantQueryValidator());
+        RuleFor(q => q.Limit).InclusiveBetween(1, TopEmittersQuery.MaxLimit);
+    }
+}
+
+public sealed class CountryTrendQueryValidator : AbstractValidator<CountryTrendQuery>
+{
+    public CountryTrendQueryValidator()
+    {
+        RuleFor(q => q.Country).NotEmpty().CountryCode();
+        RuleFor(q => q.Pollutant).NotEmpty().PollutantCode();
+        RuleFor(q => q.From).Year();
+        RuleFor(q => q.To).Year();
+        RuleFor(q => q.From)
+            .LessThanOrEqualTo(q => q.To).WithMessage("'from' must not be greater than 'to'.")
+            .When(q => q.From is not null && q.To is not null);
     }
 }
