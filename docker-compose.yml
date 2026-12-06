@@ -1,6 +1,7 @@
 # EU Emissions Platform: the whole demo from scratch.
 #   cp .env.example .env      (and change the values)
 #   docker compose up --build
+# Web app: http://localhost:3000
 # API + Swagger: http://localhost:8080/swagger   Health: http://localhost:8080/health
 # SQL Server (optional, for SSMS/sqlcmd): localhost,14333
 
@@ -52,9 +53,31 @@ services:
       ConnectionStrings__EmissionsDw: "Server=db;Database=EEA_Industrial_DW_1f;User Id=emissions_api;Password=${API_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True;Application Name=Emissions.Api"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (at least 32 characters)}
       DemoUsers__Password: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env}
+      # Trust X-Forwarded-For only from the nginx container (fixed address below), not from any client.
+      ForwardedHeaders__Enabled: "true"
+      ForwardedHeaders__KnownProxies__0: 172.28.0.10
     ports:
       - "8080:8080"
     restart: unless-stopped
+
+  # React app (static files) + reverse proxy to the API on the same origin.
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "3000:8080"
+    networks:
+      default:
+        ipv4_address: 172.28.0.10
+    restart: unless-stopped
+
+# A fixed subnet, so the API can trust exactly one proxy address.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   db-data:

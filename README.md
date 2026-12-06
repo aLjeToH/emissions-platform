@@ -63,6 +63,7 @@ cp .env.example .env     # then change the values
 docker compose up --build
 ```
 
+- Web app: http://localhost:3000 (React + nginx; nginx also proxies `/api` to the API)
 - Swagger: http://localhost:8080/swagger
 - Health: http://localhost:8080/health
 - SQL Server (optional, e.g. SSMS): `localhost,14333`
