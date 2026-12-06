@@ -4,6 +4,9 @@ import { AppLayout } from './layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MapPage } from './pages/MapPage'
+import { AnalysisRunsPage } from './pages/AnalysisRunsPage'
+import { AssessmentPage } from './pages/assessments/AssessmentPage'
+import { AssessmentsPage } from './pages/assessments/AssessmentsPage'
 import { FacilitiesPage } from './pages/facilities/FacilitiesPage'
 import { FacilityPage } from './pages/facilities/FacilityPage'
 import { ComingSoon, ForbiddenPage, NotFoundPage } from './pages/StatusPages'
@@ -20,7 +23,15 @@ export const router = createBrowserRouter([
         path: '/assessments',
         element: (
           <RequireRole roles={['Analyst', 'Admin']}>
-            <ComingSoon title="Оцінки" />
+            <AssessmentsPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/assessments/:facilityId/:pollutant/:year',
+        element: (
+          <RequireRole roles={['Analyst', 'Admin']}>
+            <AssessmentPage />
           </RequireRole>
         ),
       },
@@ -28,7 +39,7 @@ export const router = createBrowserRouter([
         path: '/analysis-runs',
         element: (
           <RequireRole roles={['Analyst', 'Admin']}>
-            <ComingSoon title="Запуски аналізу" />
+            <AnalysisRunsPage />
           </RequireRole>
         ),
       },

@@ -1,7 +1,6 @@
 import {
   Alert,
   Box,
-  Chip,
   CircularProgress,
   MenuItem,
   Paper,
@@ -20,6 +19,7 @@ import { useParams } from 'react-router'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
+import { PriorityChip } from '../../components/PriorityChip'
 import { formatPercent, formatTonnes } from '../../format'
 
 type Facility = Schemas['FacilityDetailsDto']
@@ -201,11 +201,7 @@ function FacilityAssessments({ facilityId }: { facilityId: number }) {
                   {a.contributionSharePercent != null ? formatPercent(a.contributionSharePercent) : '—'}
                 </TableCell>
                 <TableCell>
-                  <Chip
-                    size="small"
-                    label={a.priority?.nameUa ?? a.priority?.code}
-                    sx={{ bgcolor: a.priority?.color ?? undefined, color: '#fff' }}
-                  />
+                  <PriorityChip priority={a.priority} />
                 </TableCell>
                 <TableCell>{a.forecastClass ?? '—'}</TableCell>
               </TableRow>
