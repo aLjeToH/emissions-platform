@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk"><!-- Application: services, DTOs, validators, interfaces. Depends only on Domain. -->
+
+
+  <ItemGroup>
+    <ProjectReference Include="..\Emissions.Domain\Emissions.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Emissions.Domain\Emissions.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Emissions.Application\Emissions.Application.csproj" />
+    <ProjectReference Include="..\..\src\Emissions.Infrastructure\Emissions.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Emissions.Api\Emissions.Api.csproj" />
+  </ItemGroup>
+
+</Project>

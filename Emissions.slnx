@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Emissions.Api/Emissions.Api.csproj" />
+    <Project Path="src/Emissions.Application/Emissions.Application.csproj" />
+    <Project Path="src/Emissions.Domain/Emissions.Domain.csproj" />
+    <Project Path="src/Emissions.Infrastructure/Emissions.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Emissions.IntegrationTests/Emissions.IntegrationTests.csproj" />
+    <Project Path="tests/Emissions.UnitTests/Emissions.UnitTests.csproj" />
+  </Folder>
+</Solution>

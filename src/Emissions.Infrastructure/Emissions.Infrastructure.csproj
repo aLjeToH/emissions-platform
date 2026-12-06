@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk"><!-- Infrastructure: EF Core, Dapper, stored procedure calls, background jobs. Implements Application interfaces. -->
+
+
+  <ItemGroup>
+    <ProjectReference Include="..\Emissions.Application\Emissions.Application.csproj" />
+  </ItemGroup>
+</Project>
