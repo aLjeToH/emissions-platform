@@ -54,6 +54,7 @@ internal sealed class FacilityQueries(EmissionsDwContext db) : IFacilityQueries
                 f.SiteSkNavigation.CountryCode,
                 f.ActivitySkNavigation.SectorCode,
                 f.ActivitySkNavigation.ActivityCode,
+                f.ActivitySkNavigation.ActivityName,
             })
             .ToListAsync(cancellationToken);
 
@@ -66,7 +67,8 @@ internal sealed class FacilityQueries(EmissionsDwContext db) : IFacilityQueries
                 r.CountryCode,
                 r.CountryCode is null ? null : Countries.GetName(r.CountryCode),
                 r.SectorCode,
-                r.ActivityCode))
+                r.ActivityCode,
+                r.ActivityName))
             .ToList();
 
         return new PagedResult<FacilityListItemDto>(items, query.Page, query.PageSize, totalCount);

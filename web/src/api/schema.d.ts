@@ -1911,6 +1911,7 @@ export interface components {
             countryName?: string | null;
             sectorCode?: string | null;
             activityCode?: string | null;
+            activityName?: string | null;
         };
         FacilityListItemDtoPagedResult: {
             items?: components["schemas"]["FacilityListItemDto"][] | null;

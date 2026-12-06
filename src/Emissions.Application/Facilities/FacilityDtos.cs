@@ -9,7 +9,8 @@ public sealed record FacilityListItemDto(
     string? CountryCode,
     string? CountryName,
     string SectorCode,
-    string ActivityCode);
+    string ActivityCode,
+    string? ActivityName);
 
 /// <summary>Facility card.</summary>
 public sealed record FacilityDetailsDto(

@@ -2457,6 +2457,10 @@
           "activityCode": {
             "type": "string",
             "nullable": true
+          },
+          "activityName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
