@@ -3,6 +3,7 @@ using System.Reflection;
 using Emissions.Api.Authentication;
 using Emissions.Api.ErrorHandling;
 using Emissions.Api.Health;
+using Emissions.Api.Hosting;
 using Emissions.Api.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Emissions.Api.Validation;
@@ -31,6 +32,7 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddJwtAuthentication();
     builder.Services.AddApiRateLimiting(builder.Configuration);
+    builder.Services.AddReverseProxySupport(builder.Configuration);
 
     builder.Services.AddControllers(options =>
     {
@@ -70,11 +72,13 @@ try
 
     var app = builder.Build();
 
-    // Roles and (in Development) demo users. Skipped with a warning while migrations are pending.
+    // Roles and (when DemoUsers:Enabled) demo users. Skipped with a warning while migrations are pending.
     await using (var scope = app.Services.CreateAsyncScope())
     {
         await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync(CancellationToken.None);
     }
+
+    app.UseReverseProxySupport();
 
     app.UseExceptionHandler();
     app.UseStatusCodePages();
@@ -82,13 +86,18 @@ try
     // One structured log line per request: method, path, status code, elapsed time.
     app.UseSerilogRequestLogging();
 
-    if (app.Environment.IsDevelopment())
+    // Swagger: always in Development; elsewhere only when Swagger:Enabled (the Docker demo).
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
     {
         app.UseSwagger();
         app.UseSwaggerUI();
     }
 
-    app.UseHttpsRedirection();
+    // The container serves plain HTTP on port 8080; HTTPS is the reverse proxy's job there.
+    if (app.Configuration.GetValue("HttpsRedirection:Enabled", defaultValue: true))
+    {
+        app.UseHttpsRedirection();
+    }
 
     app.UseAuthentication();
     // After authentication: the global limiter partitions by signed-in user or by IP address.

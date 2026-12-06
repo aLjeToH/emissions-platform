@@ -4,9 +4,10 @@
 # Order:
 #   1. thesis schema from the reference scripts (docs/thesis-sql) + dm tables (db/seed/01_dm_tables.sql)
 #   2. agreed thesis changes (db/thesis-changes: RowVersion, year-scoped inference procedure)
-#   3. demo data (db/seed/02_data.sql: PL, CZ, SK, releases 2017-2022, knowledge base, clusters)
+#   3. demo data (db/seed/02_data.sql: PL, AT, HU, releases 2017-2022, knowledge base, clusters)
 #   4. conclusions 2020-2022 computed by es.usp_RunInference (not copied)
 #   5. application schema [app] (db/seed/03_app_schema.sql, generated from the EF Core migrations)
+#   6. SQL login for the API (when API_DB_PASSWORD is set)
 # Demo users are created by the API at startup (DemoUsers section).
 #
 # Safe to run again: if the database already exists, nothing is done.
@@ -62,6 +63,18 @@ echo "Expert system: conclusions for 2020-2022..."
 
 echo "Application schema [app]..."
 "${SQLCMD[@]}" -d "$DB_NAME" -i "$ROOT/db/seed/03_app_schema.sql" > /dev/null
+
+# The API does not connect as sa. Its login owns only this database: db_owner is needed because
+# es.usp_RunInference uses TRUNCATE TABLE (requires ALTER), but the login cannot manage the server
+# or see other databases.
+if [ -n "${API_DB_PASSWORD:-}" ]; then
+    echo "Login for the API (emissions_api, db_owner of $DB_NAME only)..."
+    "${SQLCMD[@]}" -v ApiPassword="$API_DB_PASSWORD" -Q "
+        CREATE LOGIN emissions_api WITH PASSWORD = N'\$(ApiPassword)', DEFAULT_DATABASE = [$DB_NAME], CHECK_POLICY = ON;
+        USE [$DB_NAME];
+        CREATE USER emissions_api FOR LOGIN emissions_api;
+        ALTER ROLE db_owner ADD MEMBER emissions_api;" > /dev/null
+fi
 
 "${SQLCMD[@]}" -d "$DB_NAME" -h -1 -W -Q "SET NOCOUNT ON;
 SELECT 'facilities: ' + CAST(COUNT(*) AS varchar(10)) FROM dbo.Dim_Facility;

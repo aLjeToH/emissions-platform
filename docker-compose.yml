@@ -1,0 +1,60 @@
+# EU Emissions Platform: the whole demo from scratch.
+#   cp .env.example .env      (and change the values)
+#   docker compose up --build
+# API + Swagger: http://localhost:8080/swagger   Health: http://localhost:8080/health
+# SQL Server (optional, for SSMS/sqlcmd): localhost,14333
+
+name: emissions-platform
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"          # Microsoft SQL Server licence; Developer Edition is free for dev/test only
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Set SA_PASSWORD in .env (see .env.example)}
+    ports:
+      - "14333:1433"
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # One-off job: creates and fills the demo database, then exits (does nothing if it already exists).
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SQL_HOST: db
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Set SA_PASSWORD in .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Set API_DB_PASSWORD in .env}
+    volumes:
+      - ./docs/thesis-sql:/seed/docs/thesis-sql:ro
+      - ./db:/seed/db:ro
+    entrypoint: ["/bin/bash", "/seed/db/seed/init-db.sh"]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Emissions.Api/Dockerfile
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__EmissionsDw: "Server=db;Database=EEA_Industrial_DW_1f;User Id=emissions_api;Password=${API_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True;Application Name=Emissions.Api"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (at least 32 characters)}
+      DemoUsers__Password: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  db-data:

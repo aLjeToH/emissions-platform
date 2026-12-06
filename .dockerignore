@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets and local files.
+**/bin/
+**/obj/
+**/logs/
+**/.vs/
+**/.vscode/
+**/*.user
+**/node_modules/
+.git/
+.github/
+.claude/
+.env
+.env.*
+!.env.example
+CLAUDE.md
+docs/thesis-notes/
+db/
+tests/
+web/
+*.bak

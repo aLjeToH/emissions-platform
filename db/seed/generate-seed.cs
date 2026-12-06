@@ -8,7 +8,8 @@
 // Generates db/seed/02_data.sql: the demo sample for Docker and integration tests.
 //
 // Reads the author's thesis database (READ ONLY) and writes INSERT statements for
-// facilities in Poland, Czechia and Slovakia that reported releases in 2017-2022.
+// facilities in Poland, Austria and Hungary that reported releases in 2017-2022
+// (countries with data in every year 2017-2022 in EEA v10: e.g. SK ends in 2016, CZ in 2020).
 // 2017-2019 are included because the trend index needs the average of the 3 previous years
 // for the conclusions of 2020-2022. Original surrogate keys are kept (IDENTITY_INSERT),
 // so a facility has the same id in the demo as in the full database.
@@ -26,7 +27,7 @@ using Microsoft.Data.SqlClient;
 const string DefaultConnection =
     "Server=.;Database=EEA_Industrial_DW_1f;Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True;Application Name=SeedGenerator";
 
-string[] countries = ["PL", "CZ", "SK"];
+string[] countries = ["PL", "AT", "HU"];
 const int FirstDateSk = 20170101;
 const int LastDateSk = 20221231;
 const int RowsPerInsert = 500;
