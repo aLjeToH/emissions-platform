@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Reflection;
+using Emissions.Api.Authentication;
 using Emissions.Api.ErrorHandling;
 using Emissions.Infrastructure;
+using Emissions.Infrastructure.Identity;
+using Microsoft.OpenApi;
 using Serilog;
 
 // Bootstrap logger: catches errors that happen before the host (and its configuration) is built.
@@ -19,16 +22,12 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext());
 
-    // Connection string comes from configuration (User Secrets in Development, environment variables in Docker).
-    var connectionString = builder.Configuration.GetConnectionString("EmissionsDw")
-        ?? throw new InvalidOperationException(
-            "Connection string 'EmissionsDw' is not configured. Set it with dotnet user-secrets or the ConnectionStrings__EmissionsDw environment variable.");
-
-    builder.Services.AddInfrastructure(connectionString);
+    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddJwtAuthentication();
 
     builder.Services.AddControllers();
 
-    // Errors: RFC 7807 ProblemDetails for exceptions and for empty error status codes (404, 405...).
+    // Errors: RFC 7807 ProblemDetails for exceptions and for empty error status codes (401, 403, 404, 405...).
     builder.Services.AddProblemDetails(options =>
         options.CustomizeProblemDetails = context =>
             context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
@@ -37,13 +36,32 @@ try
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
-        options.SwaggerDoc("v1", new() { Title = "EU Emissions Platform API", Version = "v1" });
+        options.SwaggerDoc("v1", new OpenApiInfo { Title = "EU Emissions Platform API", Version = "v1" });
 
         var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
         options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
+
+        // "Authorize" button: paste the access token from /api/v1/auth/login.
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Access token from POST /api/v1/auth/login",
+        });
+        options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+        });
     });
 
     var app = builder.Build();
+
+    // Roles and (in Development) demo users. Skipped with a warning while migrations are pending.
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        await scope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync(CancellationToken.None);
+    }
 
     app.UseExceptionHandler();
     app.UseStatusCodePages();
@@ -59,6 +77,7 @@ try
 
     app.UseHttpsRedirection();
 
+    app.UseAuthentication();
     app.UseAuthorization();
 
     app.MapControllers();

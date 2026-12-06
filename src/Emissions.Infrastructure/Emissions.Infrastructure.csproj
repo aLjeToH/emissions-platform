@@ -1,9 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Infrastructure: EF Core, Dapper, stored procedure calls, background jobs. Implements Application interfaces. -->
+  <!-- Infrastructure: EF Core, Identity, JWT, Dapper, stored procedure calls, background jobs. Implements Application interfaces. -->
+
+  <ItemGroup>
+    <!-- ASP.NET Core shared framework: Identity (UserManager, SignInManager), options validation, configuration binding -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
 
   <ItemGroup>
