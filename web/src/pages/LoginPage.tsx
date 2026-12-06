@@ -1,11 +1,13 @@
 import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function LoginPage() {
+  const { t } = useTranslation()
   const { status, login } = useAuth()
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
@@ -18,11 +20,11 @@ export function LoginPage() {
 
   // Signed in (now or already): go back to the page that asked for the login.
   useEffect(() => {
-    if (status === 'signedIn') navigate(from, { replace: true })
+    if (status === 'signedIn') void navigate(from, { replace: true })
   }, [status, from, navigate])
 
-  const emailError = submitted && !emailPattern.test(email) ? 'Введіть коректний e-mail.' : null
-  const passwordError = submitted && password.length === 0 ? 'Введіть пароль.' : null
+  const emailError = submitted && !emailPattern.test(email) ? t('auth.enterEmail') : null
+  const passwordError = submitted && password.length === 0 ? t('auth.enterPassword') : null
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -38,13 +40,13 @@ export function LoginPage() {
     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
       <Paper sx={{ p: 4, width: '100%', maxWidth: 420 }}>
         <Typography variant="h5" gutterBottom>
-          Вхід
+          {t('auth.loginTitle')}
         </Typography>
         <Box component="form" noValidate onSubmit={(e) => void handleSubmit(e)}>
           <Stack spacing={2}>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField
-              label="E-mail"
+              label={t('auth.email')}
               type="email"
               autoComplete="username"
               value={email}
@@ -53,7 +55,7 @@ export function LoginPage() {
               helperText={emailError}
             />
             <TextField
-              label="Пароль"
+              label={t('auth.password')}
               type="password"
               autoComplete="current-password"
               value={password}
@@ -62,12 +64,12 @@ export function LoginPage() {
               helperText={passwordError}
             />
             <Button type="submit" variant="contained" disabled={busy}>
-              {busy ? 'Вхід…' : 'Увійти'}
+              {busy ? t('auth.loggingIn') : t('auth.loginButton')}
             </Button>
             <Typography variant="body2">
-              Немає облікового запису?{' '}
+              {t('auth.noAccount')}{' '}
               <Link component={RouterLink} to="/register">
-                Зареєструватися
+                {t('auth.register')}
               </Link>
             </Typography>
           </Stack>

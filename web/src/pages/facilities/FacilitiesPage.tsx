@@ -17,20 +17,25 @@ import {
   Typography,
 } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { useCountries, usePollutants, useSectors } from '../../api/reference'
+import { truncate } from '../../format'
 import { useDebounced } from '../../hooks/useDebounced'
+import { useNames } from '../../i18n/names'
 import { nextSort, pageSizes, parseFacilityFilters, toSearchParams, type FacilityFilters } from './facilityFilters'
 
 const sortableColumns = [
   { key: 'id', label: 'ID' },
-  { key: 'name', label: 'Назва' },
-  { key: 'country', label: 'Країна' },
+  { key: 'name', label: 'facilities.name' },
+  { key: 'country', label: 'common.country' },
 ] as const
 
 export function FacilitiesPage() {
+  const { t } = useTranslation()
+  const names = useNames()
   const [params, setParams] = useSearchParams()
   const filters = parseFacilityFilters(params)
   const countries = useCountries().data ?? []
@@ -77,43 +82,43 @@ export function FacilitiesPage() {
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        Підприємства
+        {t('facilities.title')}
       </Typography>
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
         <TextField
-          label="Пошук за назвою"
+          label={t('facilities.search')}
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           sx={{ minWidth: 260 }}
         />
         <TextField
           select
-          label="Країна"
+          label={t('common.country')}
           value={filters.country}
           onChange={(e) => update({ country: e.target.value })}
           slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
           sx={{ minWidth: 180 }}
         >
-          <MenuItem value="">Усі країни</MenuItem>
+          <MenuItem value="">{t('common.allCountries')}</MenuItem>
           {countries.map((c) => (
             <MenuItem key={c.code} value={c.code ?? ''}>
-              {c.name}
+              {names.country(c.code, c.name)}
             </MenuItem>
           ))}
         </TextField>
         <TextField
           select
-          label="Сектор"
+          label={t('common.sector')}
           value={filters.sector}
           onChange={(e) => update({ sector: e.target.value })}
           slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
           sx={{ minWidth: 220 }}
         >
-          <MenuItem value="">Усі сектори</MenuItem>
+          <MenuItem value="">{t('common.allSectors')}</MenuItem>
           {sectors.map((s) => (
             <MenuItem key={s.code} value={s.code ?? ''}>
-              {s.code}. {s.name}
+              {s.code}. {names.sector(s.code, s.name)}
             </MenuItem>
           ))}
         </TextField>
@@ -123,7 +128,7 @@ export function FacilitiesPage() {
           onChange={(_, option) => update({ pollutant: option?.code ?? '' })}
           getOptionLabel={(option) => option.name ?? option.code ?? ''}
           isOptionEqualToValue={(a, b) => a.code === b.code}
-          renderInput={(p) => <TextField {...p} label="Звітує про забруднювач" />}
+          renderInput={(p) => <TextField {...p} label={t('facilities.reportsPollutant')} />}
           sx={{ minWidth: 280 }}
         />
       </Stack>
@@ -143,13 +148,13 @@ export function FacilitiesPage() {
                       direction={sortColumn === column.key ? sortDirection : 'asc'}
                       onClick={() => update({ sort: nextSort(filters.sort, column.key) })}
                     >
-                      {column.label}
+                      {column.key === 'id' ? column.label : t(column.label)}
                     </TableSortLabel>
                   </TableCell>
                 ))}
-                <TableCell>Місто</TableCell>
-                <TableCell>Сектор</TableCell>
-                <TableCell>Вид діяльності</TableCell>
+                <TableCell>{t('facilities.city')}</TableCell>
+                <TableCell>{t('common.sector')}</TableCell>
+                <TableCell>{t('facilities.activity')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -157,17 +162,19 @@ export function FacilitiesPage() {
                 <TableRow key={f.id} hover>
                   <TableCell>{f.id}</TableCell>
                   <TableCell>
-                    <RouterLink to={`/facilities/${f.id}`}>{f.name || '(без назви)'}</RouterLink>
+                    <RouterLink to={`/facilities/${f.id}`}>{f.name || t('common.noName')}</RouterLink>
                   </TableCell>
-                  <TableCell>{f.countryName}</TableCell>
+                  <TableCell>{names.country(f.countryCode, f.countryName)}</TableCell>
                   <TableCell>{f.city}</TableCell>
-                  <TableCell>{f.sectorCode}</TableCell>
-                  <TableCell>{f.activityCode}</TableCell>
+                  <TableCell>{names.sector(f.sectorCode, sectors.find((s) => s.code === f.sectorCode)?.name)}</TableCell>
+                  <TableCell title={f.activityName ?? undefined}>
+                    {f.activityCode}. {truncate(f.activityName ?? '', 70)}
+                  </TableCell>
                 </TableRow>
               ))}
               {!query.isLoading && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6}>Нічого не знайдено.</TableCell>
+                  <TableCell colSpan={6}>{t('facilities.nothingFound')}</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -181,8 +188,8 @@ export function FacilitiesPage() {
           rowsPerPageOptions={pageSizes}
           onPageChange={(_, page) => setParams(toSearchParams({ ...filters, page: page + 1 }))}
           onRowsPerPageChange={(e) => update({ pageSize: Number(e.target.value) })}
-          labelRowsPerPage="Рядків на сторінці:"
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} з ${count}`}
+          labelRowsPerPage={t('common.rowsPerPage')}
+          labelDisplayedRows={({ from, to, count }) => t('common.displayedRows', { from, to, count })}
         />
       </Paper>
     </>

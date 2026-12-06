@@ -1,5 +1,6 @@
 import { Alert, Box, CircularProgress, Paper, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface Props {
   title: string
@@ -13,6 +14,7 @@ interface Props {
 
 /** Card around a chart with the loading / error / no-data states in one place. */
 export function ChartCard({ title, subtitle, isLoading, error, isEmpty, height = 360, children }: Props) {
+  const { t } = useTranslation()
   let body = children
   if (isLoading) {
     body = (
@@ -23,7 +25,7 @@ export function ChartCard({ title, subtitle, isLoading, error, isEmpty, height =
   } else if (error) {
     body = <Alert severity="error">{error.message}</Alert>
   } else if (isEmpty) {
-    body = <Alert severity="info">Немає даних для вибраних фільтрів.</Alert>
+    body = <Alert severity="info">{t('common.noData')}</Alert>
   }
 
   return (

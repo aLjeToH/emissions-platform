@@ -1,5 +1,6 @@
 import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, Navigate } from 'react-router'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
@@ -8,6 +9,7 @@ import { missingPasswordRules } from './passwordRules'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function RegisterPage() {
+  const { t } = useTranslation()
   const { status, login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -19,9 +21,9 @@ export function RegisterPage() {
   if (status === 'signedIn') return <Navigate to="/" replace />
 
   const missing = missingPasswordRules(password)
-  const emailError = submitted && !emailPattern.test(email) ? 'Введіть коректний e-mail.' : null
-  const passwordError = submitted && missing.length > 0 ? `Потрібно: ${missing.join(', ')}.` : null
-  const confirmError = submitted && confirm !== password ? 'Паролі не збігаються.' : null
+  const emailError = submitted && !emailPattern.test(email) ? t('auth.enterEmail') : null
+  const passwordError = submitted && missing.length > 0 ? t('auth.passwordMissing', { rules: missing.join(', ') }) : null
+  const confirmError = submitted && confirm !== password ? t('auth.passwordsDiffer') : null
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -37,10 +39,10 @@ export function RegisterPage() {
     } else {
       setError(
         response.status === 409
-          ? 'Користувач з таким e-mail уже існує.'
+          ? t('auth.emailTaken')
           : response.status === 429
-            ? 'Забагато спроб. Спробуйте за хвилину.'
-            : 'Не вдалося зареєструватися. Перевірте дані.',
+            ? t('auth.tooManyAttempts')
+            : t('auth.registerFailed'),
       )
     }
     setBusy(false)
@@ -50,16 +52,16 @@ export function RegisterPage() {
     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
       <Paper sx={{ p: 4, width: '100%', maxWidth: 440 }}>
         <Typography variant="h5" gutterBottom>
-          Реєстрація
+          {t('auth.registerTitle')}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Новий обліковий запис отримує роль Analyst: доступ до висновків і запуску аналізу.
+          {t('auth.registerHint')}
         </Typography>
         <Box component="form" noValidate onSubmit={(e) => void handleSubmit(e)}>
           <Stack spacing={2}>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField
-              label="E-mail"
+              label={t('auth.email')}
               type="email"
               autoComplete="username"
               value={email}
@@ -68,16 +70,16 @@ export function RegisterPage() {
               helperText={emailError}
             />
             <TextField
-              label="Пароль"
+              label={t('auth.password')}
               type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               error={!!passwordError}
-              helperText={passwordError ?? '8+ символів: мала й велика літери, цифра, спецсимвол.'}
+              helperText={passwordError ?? t('auth.passwordHint')}
             />
             <TextField
-              label="Повторіть пароль"
+              label={t('auth.repeatPassword')}
               type="password"
               autoComplete="new-password"
               value={confirm}
@@ -86,12 +88,12 @@ export function RegisterPage() {
               helperText={confirmError}
             />
             <Button type="submit" variant="contained" disabled={busy}>
-              {busy ? 'Реєстрація…' : 'Зареєструватися'}
+              {busy ? t('auth.registering') : t('auth.register')}
             </Button>
             <Typography variant="body2">
-              Уже маєте обліковий запис?{' '}
+              {t('auth.haveAccount')}{' '}
               <Link component={RouterLink} to="/login">
-                Увійти
+                {t('auth.loginButton')}
               </Link>
             </Typography>
           </Stack>

@@ -16,12 +16,14 @@ import {
 } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { api, unwrap } from '../../api/client'
 
 const knowledgeSources = ['NORMATIVE', 'EXPERT', 'DATA_MINING'] as const
 const pageSize = 25
 
 export function RulesPage() {
+  const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const source = params.get('source') ?? ''
@@ -65,7 +67,7 @@ export function RulesPage() {
       slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
       sx={{ minWidth: 180 }}
     >
-      <MenuItem value="">Усі</MenuItem>
+      <MenuItem value="">{t('common.all')}</MenuItem>
       {options.map(([v, text]) => (
         <MenuItem key={v} value={v}>
           {text}
@@ -77,22 +79,21 @@ export function RulesPage() {
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        База знань
+        {t('rules.title')}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Експертні правила (EXPERT) можна редагувати повністю; нормативні та отримані з Data Mining — лише вмикати й
-        вимикати. Зміни діють з наступного запуску аналізу.
+        {t('rules.hint')}
       </Typography>
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
-        {select('Джерело', source, 'source', knowledgeSources.map((s) => [s, s]))}
-        {select('Тип', type, 'type', [
+        {select(t('common.source'), source, 'source', knowledgeSources.map((s) => [s, s]))}
+        {select(t('common.type'), type, 'type', [
           ['BASE', 'BASE'],
           ['MODIFIER', 'MODIFIER'],
         ])}
-        {select('Стан', active, 'active', [
-          ['true', 'Увімкнені'],
-          ['false', 'Вимкнені'],
+        {select(t('rules.state'), active, 'active', [
+          ['true', t('rules.enabled')],
+          ['false', t('rules.disabled')],
         ])}
       </Stack>
 
@@ -102,13 +103,13 @@ export function RulesPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Код</TableCell>
-              <TableCell>Тип</TableCell>
-              <TableCell>Джерело</TableCell>
-              <TableCell>Опис</TableCell>
-              <TableCell align="right">Пріоритет / зсув</TableCell>
-              <TableCell align="right">Умов</TableCell>
-              <TableCell>Стан</TableCell>
+              <TableCell>{t('common.code')}</TableCell>
+              <TableCell>{t('common.type')}</TableCell>
+              <TableCell>{t('common.source')}</TableCell>
+              <TableCell>{t('common.description')}</TableCell>
+              <TableCell align="right">{t('rules.priorityOrShift')}</TableCell>
+              <TableCell align="right">{t('rules.conditionsCount')}</TableCell>
+              <TableCell>{t('rules.state')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -121,7 +122,7 @@ export function RulesPage() {
                 <TableCell align="right">{r.type === 'BASE' ? r.priorityRank : `${(r.priorityShift ?? 0) > 0 ? '+' : ''}${r.priorityShift}`}</TableCell>
                 <TableCell align="right">{r.conditionCount}</TableCell>
                 <TableCell>
-                  <Chip size="small" label={r.isActive ? 'Увімкнене' : 'Вимкнене'} color={r.isActive ? 'success' : 'default'} />
+                  <Chip size="small" label={r.isActive ? t('common.on') : t('common.off')} color={r.isActive ? 'success' : 'default'} />
                 </TableCell>
               </TableRow>
             ))}
@@ -134,7 +135,7 @@ export function RulesPage() {
           rowsPerPage={pageSize}
           rowsPerPageOptions={[pageSize]}
           onPageChange={(_, p) => set('page', String(p + 1))}
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} з ${count}`}
+          labelDisplayedRows={({ from, to, count }) => t('common.displayedRows', { from, to, count })}
         />
       </Paper>
     </>

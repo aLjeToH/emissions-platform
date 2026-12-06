@@ -14,25 +14,28 @@ import {
 } from '@mui/material'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, problemTitle, unwrap, type Schemas } from '../api/client'
 import { useAuth, type Role } from '../auth/AuthContext'
 import { useDebounced } from '../hooks/useDebounced'
+import { formatDateTime } from '../format'
+import i18n from '../i18n'
 
 const allRoles: Role[] = ['Analyst', 'Admin']
 const pageSize = 25
-const dateTime = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'short', timeStyle: 'short' })
 
-/** The API explains a refused role change in English; the UI says it in Ukrainian. */
+/** The API explains a refused role change in English; the UI says it in the UI language. */
 function roleChangeError(status: number, error: unknown): string {
   if (status === 422) {
     return problemTitle(error).startsWith('You cannot')
-      ? 'Не можна забрати роль Admin у самого себе.'
-      : 'Не можна забрати роль Admin в останнього адміністратора.'
+      ? i18n.t('users.ownAdmin')
+      : i18n.t('users.lastAdmin')
   }
-  return problemTitle(error, 'Не вдалося змінити ролі.')
+  return problemTitle(error, i18n.t('users.changeFailed'))
 }
 
 export function UsersPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { user: me } = useAuth()
   const [search, setSearch] = useState('')
@@ -66,13 +69,13 @@ export function UsersPage() {
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        Користувачі
+        {t('users.title')}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Нова роль діє після наступного оновлення токена користувача (до 15 хвилин) або після повторного входу.
+        {t('users.hint')}
       </Typography>
       <TextField
-        label="Пошук за e-mail"
+        label={t('users.search')}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value)
@@ -98,8 +101,8 @@ export function UsersPage() {
                   {role}
                 </TableCell>
               ))}
-              <TableCell>Зареєстровано</TableCell>
-              <TableCell>Заблоковано до</TableCell>
+              <TableCell>{t('users.registered')}</TableCell>
+              <TableCell>{t('users.lockedUntil')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -107,7 +110,7 @@ export function UsersPage() {
               <TableRow key={u.id} hover>
                 <TableCell>
                   {u.email}
-                  {u.id === me?.id && ' (ви)'}
+                  {u.id === me?.id && t('users.you')}
                 </TableCell>
                 {allRoles.map((role) => (
                   <TableCell key={role} align="center">
@@ -119,8 +122,8 @@ export function UsersPage() {
                     />
                   </TableCell>
                 ))}
-                <TableCell>{u.createdAt && dateTime.format(new Date(u.createdAt))}</TableCell>
-                <TableCell>{u.lockedUntil ? dateTime.format(new Date(u.lockedUntil)) : '—'}</TableCell>
+                <TableCell>{formatDateTime(u.createdAt)}</TableCell>
+                <TableCell>{formatDateTime(u.lockedUntil)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -132,7 +135,7 @@ export function UsersPage() {
           rowsPerPage={pageSize}
           rowsPerPageOptions={[pageSize]}
           onPageChange={(_, p) => setPage(p + 1)}
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} з ${count}`}
+          labelDisplayedRows={({ from, to, count }) => t('common.displayedRows', { from, to, count })}
         />
       </Paper>
     </>

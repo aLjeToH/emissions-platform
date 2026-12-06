@@ -15,22 +15,24 @@ import {
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, problemTitle, unwrap, type Schemas } from '../api/client'
 import { useYears } from '../api/reference'
+import { formatDateTime } from '../format'
 
 type Run = Schemas['AnalysisRunDto']
 
-const statusView: Record<string, { label: string; color: 'default' | 'info' | 'success' | 'error' }> = {
-  Queued: { label: 'У черзі', color: 'default' },
-  Running: { label: 'Виконується', color: 'info' },
-  Completed: { label: 'Завершено', color: 'success' },
-  Failed: { label: 'Помилка', color: 'error' },
+const statusColor: Record<string, 'default' | 'info' | 'success' | 'error'> = {
+  Queued: 'default',
+  Running: 'info',
+  Completed: 'success',
+  Failed: 'error',
 }
 
 const isActive = (run: Run) => run.status === 'Queued' || run.status === 'Running'
-const dateTime = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'short', timeStyle: 'medium' })
 
 export function AnalysisRunsPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const years = useYears().data ?? []
   const [year, setYear] = useState<number | ''>('')
@@ -60,8 +62,8 @@ export function AnalysisRunsPage() {
     mutationFn: async (runYear: number) => {
       const { data, error, response } = await api.POST('/api/v1/analysis-runs', { body: { year: runYear } })
       if (!data) {
-        if (response.status === 409) throw new Error(`Аналіз за ${runYear} рік уже в черзі або виконується.`)
-        throw new Error(problemTitle(error, 'Не вдалося запустити аналіз.'))
+        if (response.status === 409) throw new Error(t('runs.alreadyRunning', { year: runYear }))
+        throw new Error(problemTitle(error, t('runs.startFailed')))
       }
       return data
     },
@@ -71,19 +73,18 @@ export function AnalysisRunsPage() {
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        Запуски аналізу
+        {t('runs.title')}
       </Typography>
 
       <Paper sx={{ p: 2, mb: 2 }}>
         <Typography variant="body2" color="text.secondary" gutterBottom>
-          Запуск перераховує висновки експертної системи за один рік (процедура es.usp_RunInference). Одночасно
-          виконується один запуск, інші чекають у черзі.
+          {t('runs.hint')}
         </Typography>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <TextField
             select
             size="small"
-            label="Рік"
+            label={t('common.year')}
             value={selectedYear ?? ''}
             onChange={(e) => setYear(Number(e.target.value))}
             sx={{ minWidth: 120 }}
@@ -99,7 +100,7 @@ export function AnalysisRunsPage() {
             disabled={selectedYear === undefined || start.isPending}
             onClick={() => selectedYear !== undefined && start.mutate(selectedYear)}
           >
-            Запустити
+            {t('runs.start')}
           </Button>
         </Stack>
         {start.error && (
@@ -109,7 +110,7 @@ export function AnalysisRunsPage() {
         )}
         {start.isSuccess && (
           <Alert severity="success" sx={{ mt: 2 }}>
-            Запуск №{start.data.id} поставлено в чергу.
+            {t('runs.queued', { id: start.data.id })}
           </Alert>
         )}
       </Paper>
@@ -119,29 +120,29 @@ export function AnalysisRunsPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>№</TableCell>
-              <TableCell>Рік</TableCell>
-              <TableCell>Статус</TableCell>
-              <TableCell>Хто запустив</TableCell>
-              <TableCell>Створено</TableCell>
-              <TableCell align="right">Тривалість</TableCell>
-              <TableCell align="right">Висновків</TableCell>
-              <TableCell>Помилка</TableCell>
+              <TableCell>{t('runs.number')}</TableCell>
+              <TableCell>{t('common.year')}</TableCell>
+              <TableCell>{t('runs.status')}</TableCell>
+              <TableCell>{t('runs.requestedBy')}</TableCell>
+              <TableCell>{t('runs.created')}</TableCell>
+              <TableCell align="right">{t('runs.duration')}</TableCell>
+              <TableCell align="right">{t('runs.conclusions')}</TableCell>
+              <TableCell>{t('runs.error')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {(runs.data?.items ?? []).map((r) => {
-              const view = statusView[r.status ?? ''] ?? { label: r.status ?? '', color: 'default' as const }
+              const status = r.status ?? ''
               return (
                 <TableRow key={r.id}>
                   <TableCell>{r.id}</TableCell>
                   <TableCell>{r.year}</TableCell>
                   <TableCell>
-                    <Chip size="small" label={view.label} color={view.color} />
+                    <Chip size="small" label={t(`runs.statuses.${status}`, { defaultValue: status })} color={statusColor[status] ?? 'default'} />
                   </TableCell>
                   <TableCell>{r.requestedBy}</TableCell>
-                  <TableCell>{r.createdAt && dateTime.format(new Date(r.createdAt))}</TableCell>
-                  <TableCell align="right">{r.durationSeconds != null ? `${r.durationSeconds.toFixed(1)} с` : '—'}</TableCell>
+                  <TableCell>{formatDateTime(r.createdAt)}</TableCell>
+                  <TableCell align="right">{r.durationSeconds != null ? t('runs.seconds', { value: r.durationSeconds.toFixed(1) }) : '—'}</TableCell>
                   <TableCell align="right">{r.processedCount ?? '—'}</TableCell>
                   <TableCell>{r.error}</TableCell>
                 </TableRow>
@@ -149,7 +150,7 @@ export function AnalysisRunsPage() {
             })}
             {runs.data?.items?.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8}>Запусків ще не було.</TableCell>
+                <TableCell colSpan={8}>{t('runs.none')}</TableCell>
               </TableRow>
             )}
           </TableBody>

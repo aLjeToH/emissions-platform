@@ -1,8 +1,12 @@
 import { Autocomplete, MenuItem, Stack, TextField } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import { useCountries, usePollutants } from '../api/reference'
+import { useNames } from '../i18n/names'
 import type { useStatsFilters } from './useStatsFilters'
 
 export function StatsFilters({ filters }: { filters: ReturnType<typeof useStatsFilters> }) {
+  const { t } = useTranslation()
+  const names = useNames()
   const { values, update, years } = filters
   const pollutants = usePollutants().data ?? []
   const countries = useCountries().data ?? []
@@ -12,7 +16,7 @@ export function StatsFilters({ filters }: { filters: ReturnType<typeof useStatsF
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
       <TextField
         select
-        label="Рік"
+        label={t('common.year')}
         value={values.year ?? ''}
         onChange={(e) => update({ year: Number(e.target.value) })}
         sx={{ minWidth: 120 }}
@@ -30,21 +34,21 @@ export function StatsFilters({ filters }: { filters: ReturnType<typeof useStatsF
         getOptionLabel={(option) => option.name ?? option.code ?? ''}
         isOptionEqualToValue={(a, b) => a.code === b.code}
         disableClearable={!!selectedPollutant}
-        renderInput={(params) => <TextField {...params} label="Забруднювач" />}
+        renderInput={(params) => <TextField {...params} label={t('common.pollutant')} />}
         sx={{ minWidth: 320 }}
       />
       <TextField
         select
-        label="Країна"
+        label={t('common.country')}
         value={values.country}
         onChange={(e) => update({ country: e.target.value })}
         slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
         sx={{ minWidth: 200 }}
       >
-        <MenuItem value="">Усі країни</MenuItem>
+        <MenuItem value="">{t('common.allCountries')}</MenuItem>
         {countries.map((c) => (
           <MenuItem key={c.code} value={c.code ?? ''}>
-            {c.name}
+            {names.country(c.code, c.name)}
           </MenuItem>
         ))}
       </TextField>

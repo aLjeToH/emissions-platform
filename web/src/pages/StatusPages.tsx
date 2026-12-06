@@ -1,9 +1,12 @@
 import { Alert } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 
 export function ForbiddenPage() {
-  return <Alert severity="warning">У вас немає доступу до цієї сторінки.</Alert>
+  const { t } = useTranslation()
+  return <Alert severity="warning">{t('status.forbidden')}</Alert>
 }
 
 export function NotFoundPage() {
-  return <Alert severity="info">Сторінку не знайдено.</Alert>
+  const { t } = useTranslation()
+  return <Alert severity="info">{t('status.notFound')}</Alert>
 }

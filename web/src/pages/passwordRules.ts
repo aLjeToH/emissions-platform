@@ -1,12 +1,17 @@
+import i18n from '../i18n'
+
+type RuleKey = 'length' | 'lower' | 'upper' | 'digit' | 'symbol'
+
 /** The same password policy as ASP.NET Core Identity on the server (default options, length 8). */
-export const passwordRules: { test: (p: string) => boolean; text: string }[] = [
-  { test: (p) => p.length >= 8, text: 'щонайменше 8 символів' },
-  { test: (p) => /[a-z]/.test(p), text: 'мала латинська літера' },
-  { test: (p) => /[A-Z]/.test(p), text: 'велика латинська літера' },
-  { test: (p) => /\d/.test(p), text: 'цифра' },
-  { test: (p) => /[^a-zA-Z0-9]/.test(p), text: 'спецсимвол (!, -, # …)' },
+const passwordRules: { key: RuleKey; test: (p: string) => boolean }[] = [
+  { key: 'length', test: (p) => p.length >= 8 },
+  { key: 'lower', test: (p) => /[a-z]/.test(p) },
+  { key: 'upper', test: (p) => /[A-Z]/.test(p) },
+  { key: 'digit', test: (p) => /\d/.test(p) },
+  { key: 'symbol', test: (p) => /[^a-zA-Z0-9]/.test(p) },
 ]
 
+/** Texts of the rules the password does not meet yet, in the current language. */
 export function missingPasswordRules(password: string): string[] {
-  return passwordRules.filter((rule) => !rule.test(password)).map((rule) => rule.text)
+  return passwordRules.filter((rule) => !rule.test(password)).map((rule) => i18n.t(`auth.rules.${rule.key}`))
 }

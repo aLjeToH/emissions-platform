@@ -1,6 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import { Alert, Box, CircularProgress, Paper, Typography, useTheme } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { latLngBounds } from 'leaflet'
 import { useEffect, useMemo } from 'react'
 import { CircleMarker, MapContainer, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
@@ -34,6 +35,7 @@ function FitToPoints({ points }: { points: Point[] }) {
 }
 
 export function MapPage() {
+  const { t } = useTranslation()
   const filters = useStatsFilters()
   const { year, pollutant, country } = filters.values
   const color = useTheme().palette.primary.main
@@ -63,14 +65,13 @@ export function MapPage() {
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        Мапа підприємств
+        {t('map.title')}
       </Typography>
       <StatsFilters filters={filters} />
 
       <Paper sx={{ p: 2 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {pollutantName}, {year}: {points.length} підприємств. Площа кола пропорційна викидам; наведіть
-          курсор, щоб побачити значення, натисніть — щоб відкрити картку.
+          {t('map.hint', { pollutant: pollutantName, year, count: points.length })}
         </Typography>
         {query.error && <Alert severity="error">{query.error.message}</Alert>}
         <Box sx={{ position: 'relative', height: '70vh', minHeight: 420 }}>
@@ -100,7 +101,7 @@ export function MapPage() {
                   <br />
                   {formatTonnes(p.releaseKg)}
                   <br />
-                  <Link to={`/facilities/${p.facilityId}`}>Відкрити картку</Link>
+                  <Link to={`/facilities/${p.facilityId}`}>{t('map.openCard')}</Link>
                 </Popup>
               </CircleMarker>
             ))}

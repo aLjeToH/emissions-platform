@@ -1,5 +1,6 @@
 import { Alert, Box, Paper, Typography, useTheme } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import {
   Bar,
@@ -20,6 +21,7 @@ import { ChartCard } from '../components/ChartCard'
 import { StatsFilters } from '../components/StatsFilters'
 import { useStatsFilters } from '../components/useStatsFilters'
 import { formatPercent, formatTonnes, truncate } from '../format'
+import { useNames } from '../i18n/names'
 
 const axisTick = { fontSize: 12 }
 // Category labels on one line: Recharts wraps tick text to the axis width otherwise.
@@ -39,6 +41,8 @@ function valueLabel(format: (value: number) => string) {
 }
 
 export function DashboardPage() {
+  const { t } = useTranslation()
+  const names = useNames()
   const filters = useStatsFilters()
   const { year, pollutant, country } = filters.values
   const countryParam = country || undefined
@@ -47,7 +51,8 @@ export function DashboardPage() {
   const color = theme.palette.primary.main
 
   const pollutantName = usePollutants().data?.find((p) => p.code === pollutant)?.name ?? pollutant
-  const countryName = useCountries().data?.find((c) => c.code === country)?.name
+  const apiCountryName = useCountries().data?.find((c) => c.code === country)?.name
+  const countryName = country ? names.country(country, apiCountryName) : undefined
 
   const topEmitters = useQuery({
     queryKey: ['stats', 'top-emitters', year, pollutant, country],
@@ -82,25 +87,25 @@ export function DashboardPage() {
     enabled: !!country,
   })
 
-  const where = countryName ?? 'усі країни'
+  const where = countryName ?? t('dashboard.allCountriesLower')
   const topData = (topEmitters.data ?? []).map((row) => ({
     ...row,
     label: truncate(row.facilityName || `#${row.facilityId}`, 34),
   }))
 
-  const sectorData = (sectorShare.data ?? []).map((row) => ({ ...row, label: truncate(row.sectorName ?? '', 34) }))
+  const sectorData = (sectorShare.data ?? []).map((row) => ({ ...row, label: truncate(names.sector(row.sectorCode, row.sectorName), 34) }))
 
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        Огляд викидів
+        {t('dashboard.title')}
       </Typography>
       <StatsFilters filters={filters} />
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
         <ChartCard
-          title="Топ-10 підприємств"
-          subtitle={`${pollutantName}, ${year ?? ''}, ${where}. Натисніть на стовпчик, щоб відкрити картку.`}
+          title={t('dashboard.top10')}
+          subtitle={`${pollutantName}, ${year ?? ''}, ${where}. ${t('dashboard.top10Hint')}`}
           isLoading={topEmitters.isLoading}
           error={topEmitters.error}
           isEmpty={topData.length === 0}
@@ -112,10 +117,10 @@ export function DashboardPage() {
               <XAxis type="number" tickFormatter={formatTonnes} tick={axisTick} />
               <YAxis type="category" dataKey="label" width={230} tick={categoryTick} />
               <Tooltip
-                formatter={(value) => [formatTonnes(Number(value)), 'Викиди']}
+                formatter={(value) => [formatTonnes(Number(value)), t('common.releases')]}
                 labelFormatter={(_, payload) => {
                   const row = payload?.[0]?.payload as (typeof topData)[number] | undefined
-                  return row ? `${row.facilityName} (${row.countryName})` : ''
+                  return row ? `${row.facilityName} (${names.country(row.countryCode, row.countryName)})` : ''
                 }}
               />
               <Bar
@@ -135,7 +140,7 @@ export function DashboardPage() {
         </ChartCard>
 
         <ChartCard
-          title="Частка секторів"
+          title={t('dashboard.sectorShare')}
           subtitle={`${pollutantName}, ${year ?? ''}, ${where}`}
           isLoading={sectorShare.isLoading}
           error={sectorShare.error}
@@ -155,7 +160,7 @@ export function DashboardPage() {
               <Tooltip
                 formatter={(value, _, item) => [
                   `${formatPercent(Number(value))} (${formatTonnes((item.payload as { releaseKg?: number }).releaseKg)})`,
-                  'Частка',
+                  t('dashboard.share'),
                 ]}
               />
               <Bar dataKey="sharePercent" fill={color} radius={[0, 4, 4, 0]}>
@@ -169,8 +174,8 @@ export function DashboardPage() {
       <Box sx={{ mt: 3 }}>
         {country ? (
           <ChartCard
-            title={`Динаміка: ${countryName ?? country}`}
-            subtitle={`${pollutantName}, сумарні викиди підприємств за роками`}
+            title={t('dashboard.trendTitle', { country: countryName ?? country })}
+            subtitle={t('dashboard.trendSubtitle', { pollutant: pollutantName })}
             isLoading={trend.isLoading}
             error={trend.error}
             isEmpty={(trend.data ?? []).length === 0}
@@ -183,8 +188,8 @@ export function DashboardPage() {
                 <YAxis tickFormatter={formatTonnes} width={90} tick={axisTick} />
                 <Tooltip
                   formatter={(value, _, item) => [
-                    `${formatTonnes(Number(value))}, підприємств: ${(item.payload as { facilityCount?: number }).facilityCount ?? 0}`,
-                    'Викиди',
+                    `${formatTonnes(Number(value))}, ${t('dashboard.facilitiesCount', { count: (item.payload as { facilityCount?: number }).facilityCount ?? 0 })}`,
+                    t('common.releases'),
                   ]}
                 />
                 <Line dataKey="releaseKg" stroke={color} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
@@ -193,9 +198,9 @@ export function DashboardPage() {
           </ChartCard>
         ) : (
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6">Динаміка за роками</Typography>
+            <Typography variant="h6">{t('dashboard.trendEmptyTitle')}</Typography>
             <Alert severity="info" sx={{ mt: 1 }}>
-              Оберіть країну у фільтрі, щоб побачити динаміку викидів.
+              {t('dashboard.trendChooseCountry')}
             </Alert>
           </Paper>
         )}

@@ -1,3 +1,4 @@
+import i18n from '../i18n'
 import createClient from 'openapi-fetch'
 import type { components, paths } from './schema'
 
@@ -76,7 +77,7 @@ async function authFetch(request: Request): Promise<Response> {
 export const api = createClient<paths>({ baseUrl: '', fetch: authFetch })
 
 /** Title of an RFC 7807 problem response, or a generic message. */
-export function problemTitle(error: unknown, fallback = 'Щось пішло не так.'): string {
+export function problemTitle(error: unknown, fallback = i18n.t('common.somethingWrong')): string {
   if (error && typeof error === 'object' && 'title' in error && typeof error.title === 'string') {
     return error.title
   }
@@ -84,9 +85,21 @@ export function problemTitle(error: unknown, fallback = 'Щось пішло н�
 }
 
 /** For TanStack Query: returns the data or throws, so the query gets an error state. */
-export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
-  const { data, error } = await request
-  if (data === undefined) throw new Error(problemTitle(error))
+/** An API error that keeps the HTTP status, so pages can show their own text (e.g. for 404). */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
+
+export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  const { data, error, response } = await request
+  if (data === undefined) throw new ApiError(response.status, problemTitle(error))
   return data
 }
 

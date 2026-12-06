@@ -14,8 +14,10 @@ import {
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useParams } from 'react-router'
-import { api, problemTitle, unwrap, validationMessages, type Schemas } from '../../api/client'
+import { api, isNotFound, problemTitle, unwrap, validationMessages, type Schemas } from '../../api/client'
+import i18n from '../../i18n'
 
 type Rule = Schemas['RuleDetailsDto']
 type Condition = Schemas['RuleConditionInput']
@@ -33,13 +35,13 @@ function toSaveError(status: number, error: unknown): SaveError {
   if (status === 409) {
     return {
       kind: 'conflict',
-      messages: ['Поки ви редагували, правило змінив інший користувач. Ваші зміни не збережено.'],
+      messages: [i18n.t('rules.conflict')],
     }
   }
-  if (status === 422) return { kind: 'notEditable', messages: ['Це правило можна лише вмикати або вимикати.'] }
+  if (status === 422) return { kind: 'notEditable', messages: [i18n.t('rules.notEditable')] }
   const validation = validationMessages(error)
   if (validation.length > 0) return { kind: 'validation', messages: validation }
-  return { kind: 'other', messages: [problemTitle(error, 'Не вдалося зберегти зміни.')] }
+  return { kind: 'other', messages: [problemTitle(error, i18n.t('rules.saveFailed'))] }
 }
 
 class SaveFailed extends Error {
@@ -52,6 +54,7 @@ class SaveFailed extends Error {
 }
 
 export function RulePage() {
+  const { t } = useTranslation()
   const id = Number(useParams().id)
   const queryClient = useQueryClient()
   const [saved, setSaved] = useState(false)
@@ -79,29 +82,29 @@ export function RulePage() {
   })
 
   if (rule.isLoading) return <CircularProgress />
-  if (rule.error || !rule.data) return <Alert severity="warning">{rule.error?.message ?? 'Правило не знайдено.'}</Alert>
+  if (rule.error || !rule.data) return <Alert severity="warning">{rule.error && !isNotFound(rule.error) ? rule.error.message : t('rules.notFound')}</Alert>
   const r = rule.data
 
   return (
     <>
       <Typography variant="body2">
-        <RouterLink to="/rules">← База знань</RouterLink>
+        <RouterLink to="/rules">{t('rules.back')}</RouterLink>
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', my: 1 }}>
-        <Typography variant="h4">Правило {r.code}</Typography>
+        <Typography variant="h4">{t('rules.rule', { code: r.code })}</Typography>
         <FormControlLabel
           control={<Switch checked={!!r.isActive} disabled={toggle.isPending} onChange={(_, on) => toggle.mutate(on)} />}
-          label={r.isActive ? 'Увімкнене' : 'Вимкнене'}
+          label={r.isActive ? t('common.on') : t('common.off')}
         />
       </Box>
       <Typography color="text.secondary" gutterBottom>
-        {r.type}, {r.knowledgeSource}, категорія {r.category}
-        {r.sourceReference && `, джерело: ${r.sourceReference}`}
-        {r.support != null && `, підтримка ${r.support}`}
+        {t('rules.meta', { type: r.type, source: r.knowledgeSource, category: r.category })}
+        {r.sourceReference && t('rules.metaSource', { value: r.sourceReference })}
+        {r.support != null && t('rules.metaSupport', { value: r.support })}
       </Typography>
       {saved && (
         <Alert severity="success" sx={{ my: 2 }} onClose={() => setSaved(false)}>
-          Зміни збережено. Вони діятимуть з наступного запуску аналізу.
+          {t('rules.saved')}
         </Alert>
       )}
       {toggle.error instanceof SaveFailed && (
@@ -119,6 +122,7 @@ export function RulePage() {
 }
 
 function ConflictAwareAlert({ error, onReload }: { error: SaveError; onReload: () => void }) {
+  const { t } = useTranslation()
   return (
     <Alert
       severity={error.kind === 'conflict' ? 'warning' : 'error'}
@@ -126,7 +130,7 @@ function ConflictAwareAlert({ error, onReload }: { error: SaveError; onReload: (
       action={
         error.kind === 'conflict' ? (
           <Button color="inherit" size="small" onClick={onReload}>
-            Завантажити актуальну версію
+            {t('rules.reload')}
           </Button>
         ) : undefined
       }
@@ -139,20 +143,20 @@ function ConflictAwareAlert({ error, onReload }: { error: SaveError; onReload: (
 }
 
 function ReadOnlyRule({ rule: r }: { rule: Rule }) {
+  const { t } = useTranslation()
   return (
     <Paper sx={{ p: 2, mt: 2 }}>
       <Alert severity="info" sx={{ mb: 2 }}>
-        Правила {r.knowledgeSource} змінюються лише перенавчанням моделі або оновленням нормативів, тут їх можна тільки
-        вмикати й вимикати.
+        {t('rules.readOnly', { source: r.knowledgeSource })}
       </Alert>
       <Typography sx={{ mb: 1 }}>{r.descriptionUa}</Typography>
       <Typography variant="body2" color="text.secondary">
-        {r.type === 'BASE' ? `Пріоритет: ${r.priorityRank}` : `Зсув пріоритету: ${r.priorityShift}`}; довіра{' '}
-        {((r.confidence ?? 0) * 100).toFixed(1)} %{r.forecastClass && `; прогноз: ${r.forecastClass}`}
+        {r.type === 'BASE' ? t('rules.priorityValue', { value: r.priorityRank }) : t('rules.shiftValue', { value: r.priorityShift })}; {t('rules.confidenceValue', { value: `${((r.confidence ?? 0) * 100).toFixed(1)} %` })}
+        {r.forecastClass && `; ${t('rules.forecastValue', { value: r.forecastClass })}`}
       </Typography>
       <Typography variant="subtitle1" sx={{ mt: 2, fontWeight: 500 }}>
-        Умови (усі разом, через AND)
-      </Typography>
+          {t('rules.conditions')}
+        </Typography>
       {(r.conditions ?? []).map((c) => (
         <Typography key={c.no} sx={{ fontFamily: 'monospace' }}>
           {c.factCode} {c.operator} {c.value}
@@ -163,6 +167,7 @@ function ReadOnlyRule({ rule: r }: { rule: Rule }) {
 }
 
 function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) => void; onReload: () => void }) {
+  const { t } = useTranslation()
   const [form, setForm] = useState({
     descriptionUa: rule.descriptionUa ?? '',
     priorityRank: rule.priorityRank ?? 0,
@@ -209,12 +214,12 @@ function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) 
       <Stack spacing={2}>
         {save.error instanceof SaveFailed && <ConflictAwareAlert error={save.error.details} onReload={onReload} />}
 
-        <TextField label="Опис" value={form.descriptionUa} onChange={(e) => setForm({ ...form, descriptionUa: e.target.value })} />
+        <TextField label={t('common.description')} value={form.descriptionUa} onChange={(e) => setForm({ ...form, descriptionUa: e.target.value })} />
         <Stack direction="row" spacing={2}>
           {isBase ? (
             <TextField
               select
-              label="Пріоритет"
+              label={t('common.priority')}
               value={form.priorityRank}
               onChange={(e) => setForm({ ...form, priorityRank: Number(e.target.value) })}
               sx={{ minWidth: 140 }}
@@ -228,7 +233,7 @@ function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) 
           ) : (
             <TextField
               type="number"
-              label="Зсув пріоритету"
+              label={t('rules.priorityShift')}
               value={form.priorityShift}
               onChange={(e) => setForm({ ...form, priorityShift: Number(e.target.value) })}
               sx={{ width: 160 }}
@@ -236,7 +241,7 @@ function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) 
           )}
           <TextField
             type="number"
-            label="Довіра (0–1)"
+            label={t('rules.confidenceInput')}
             value={form.confidence}
             onChange={(e) => setForm({ ...form, confidence: Number(e.target.value) })}
             slotProps={{ htmlInput: { step: 0.01, min: 0, max: 1 } }}
@@ -244,14 +249,14 @@ function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) 
           />
         </Stack>
         <TextField
-          label="Рекомендація"
+          label={t('assessments.recommendation')}
           multiline
           minRows={2}
           value={form.recommendationUa}
           onChange={(e) => setForm({ ...form, recommendationUa: e.target.value })}
         />
         <TextField
-          label="Пояснення"
+          label={t('common.explain')}
           multiline
           minRows={2}
           value={form.explanationUa}
@@ -259,15 +264,15 @@ function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) 
         />
 
         <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
-          Умови (усі разом, через AND)
+          {t('rules.conditions')}
         </Typography>
         {conditions.map((c, i) => (
           <Stack key={i} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <TextField size="small" label="Факт" value={c.factCode ?? ''} onChange={(e) => setCondition(i, { factCode: e.target.value })} />
+            <TextField size="small" label={t('rules.fact')} value={c.factCode ?? ''} onChange={(e) => setCondition(i, { factCode: e.target.value })} />
             <TextField
               select
               size="small"
-              label="Оператор"
+              label={t('rules.operator')}
               value={c.operator ?? '='}
               onChange={(e) => setCondition(i, { operator: e.target.value })}
               sx={{ width: 110 }}
@@ -278,21 +283,21 @@ function RuleForm({ rule, onSaved, onReload }: { rule: Rule; onSaved: (r: Rule) 
                 </MenuItem>
               ))}
             </TextField>
-            <TextField size="small" label="Значення" value={c.value ?? ''} onChange={(e) => setCondition(i, { value: e.target.value })} />
-            <IconButton aria-label={`Видалити умову ${i + 1}`} onClick={() => setConditions((list) => list.filter((_, j) => j !== i))}>
+            <TextField size="small" label={t('rules.value')} value={c.value ?? ''} onChange={(e) => setCondition(i, { value: e.target.value })} />
+            <IconButton aria-label={t('rules.removeCondition', { n: i + 1 })} onClick={() => setConditions((list) => list.filter((_, j) => j !== i))}>
               ✕
             </IconButton>
           </Stack>
         ))}
         <Box>
           <Button onClick={() => setConditions((list) => [...list, { factCode: '', operator: '=', value: '' }])}>
-            + Додати умову
+            {t('rules.addCondition')}
           </Button>
         </Box>
 
         <Box>
           <Button type="submit" variant="contained" disabled={save.isPending}>
-            {save.isPending ? 'Збереження…' : 'Зберегти'}
+            {save.isPending ? t('rules.saving') : t('rules.save')}
           </Button>
         </Box>
       </Stack>

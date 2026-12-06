@@ -17,11 +17,13 @@ import {
   Typography,
 } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { useCountries, usePollutants, useSectors, useYears } from '../../api/reference'
 import { PriorityChip } from '../../components/PriorityChip'
 import { formatPercent, formatTonnes } from '../../format'
+import { useNames } from '../../i18n/names'
 
 const pageSizes = [20, 50, 100]
 
@@ -55,6 +57,8 @@ function useAssessmentFilters() {
 }
 
 export function AssessmentsPage() {
+  const { t } = useTranslation()
+  const names = useNames()
   const { values: f, update, years } = useAssessmentFilters()
   const countries = useCountries().data ?? []
   const sectors = useSectors().data ?? []
@@ -94,11 +98,11 @@ export function AssessmentsPage() {
   return (
     <>
       <Typography variant="h4" gutterBottom>
-        Висновки експертної системи
+        {t('assessments.title')}
       </Typography>
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
-        <TextField select label="Рік" value={f.year ?? ''} onChange={(e) => update({ year: Number(e.target.value) })} sx={{ minWidth: 110 }}>
+        <TextField select label={t('common.year')} value={f.year ?? ''} onChange={(e) => update({ year: Number(e.target.value) })} sx={{ minWidth: 110 }}>
           {years.map((y) => (
             <MenuItem key={y} value={y}>
               {y}
@@ -107,31 +111,31 @@ export function AssessmentsPage() {
         </TextField>
         <TextField
           select
-          label="Країна"
+          label={t('common.country')}
           value={f.country}
           onChange={(e) => update({ country: e.target.value })}
           slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
           sx={{ minWidth: 170 }}
         >
-          <MenuItem value="">Усі країни</MenuItem>
+          <MenuItem value="">{t('common.allCountries')}</MenuItem>
           {countries.map((c) => (
             <MenuItem key={c.code} value={c.code ?? ''}>
-              {c.name}
+              {names.country(c.code, c.name)}
             </MenuItem>
           ))}
         </TextField>
         <TextField
           select
-          label="Сектор"
+          label={t('common.sector')}
           value={f.sector}
           onChange={(e) => update({ sector: e.target.value })}
           slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
           sx={{ minWidth: 200 }}
         >
-          <MenuItem value="">Усі сектори</MenuItem>
+          <MenuItem value="">{t('common.allSectors')}</MenuItem>
           {sectors.map((s) => (
             <MenuItem key={s.code} value={s.code ?? ''}>
-              {s.code}. {s.name}
+              {s.code}. {names.sector(s.code, s.name)}
             </MenuItem>
           ))}
         </TextField>
@@ -141,7 +145,7 @@ export function AssessmentsPage() {
           onChange={(_, option) => update({ pollutant: option?.code ?? '' })}
           getOptionLabel={(option) => option.name ?? option.code ?? ''}
           isOptionEqualToValue={(a, b) => a.code === b.code}
-          renderInput={(p) => <TextField {...p} label="Забруднювач" />}
+          renderInput={(p) => <TextField {...p} label={t('common.pollutant')} />}
           sx={{ minWidth: 260 }}
         />
       </Stack>
@@ -149,7 +153,7 @@ export function AssessmentsPage() {
       {/* Summary by priority; a click filters the table by that priority. */}
       <Paper sx={{ p: 2, mb: 2 }}>
         <Typography variant="body2" color="text.secondary" gutterBottom>
-          Усього висновків за {f.year}: {summary.data?.totalCount ?? '…'}. Натисніть на пріоритет, щоб відфільтрувати.
+          {t('assessments.total', { year: f.year, count: summary.data?.totalCount ?? '…' })}
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
           {(summary.data?.byPriority ?? []).map((p) => (
@@ -177,13 +181,13 @@ export function AssessmentsPage() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Підприємство</TableCell>
-                <TableCell>Країна</TableCell>
-                <TableCell>Забруднювач</TableCell>
-                <TableCell align="right">Викиди</TableCell>
-                <TableCell align="right">Індекс тренду</TableCell>
-                <TableCell align="right">Частка в країні</TableCell>
-                <TableCell>Пріоритет</TableCell>
+                <TableCell>{t('assessments.facility')}</TableCell>
+                <TableCell>{t('common.country')}</TableCell>
+                <TableCell>{t('common.pollutant')}</TableCell>
+                <TableCell align="right">{t('common.releases')}</TableCell>
+                <TableCell align="right">{t('common.trendIndex')}</TableCell>
+                <TableCell align="right">{t('common.countryShare')}</TableCell>
+                <TableCell>{t('common.priority')}</TableCell>
                 <TableCell />
               </TableRow>
             </TableHead>
@@ -193,7 +197,7 @@ export function AssessmentsPage() {
                   <TableCell>
                     <RouterLink to={`/facilities/${a.facilityId}`}>{a.facilityName || `#${a.facilityId}`}</RouterLink>
                   </TableCell>
-                  <TableCell>{a.countryName}</TableCell>
+                  <TableCell>{names.country(a.countryCode, a.countryName)}</TableCell>
                   <TableCell>{a.pollutantCode}</TableCell>
                   <TableCell align="right">{a.releaseKg != null ? formatTonnes(a.releaseKg) : '—'}</TableCell>
                   <TableCell align="right">{a.trendIndex?.toFixed(2) ?? '—'}</TableCell>
@@ -204,13 +208,13 @@ export function AssessmentsPage() {
                     <PriorityChip priority={a.priority} />
                   </TableCell>
                   <TableCell>
-                    <RouterLink to={`/assessments/${a.facilityId}/${a.pollutantCode}/${a.year}`}>Пояснення</RouterLink>
+                    <RouterLink to={`/assessments/${a.facilityId}/${a.pollutantCode}/${a.year}`}>{t('common.explain')}</RouterLink>
                   </TableCell>
                 </TableRow>
               ))}
               {!list.isLoading && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8}>Висновків немає (вони є лише для років, за які запускали аналіз).</TableCell>
+                  <TableCell colSpan={8}>{t('assessments.empty')}</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -224,8 +228,8 @@ export function AssessmentsPage() {
           rowsPerPageOptions={pageSizes}
           onPageChange={(_, page) => update({ ...f, page: page + 1 })}
           onRowsPerPageChange={(e) => update({ pageSize: Number(e.target.value) })}
-          labelRowsPerPage="Рядків на сторінці:"
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} з ${count}`}
+          labelRowsPerPage={t('common.rowsPerPage')}
+          labelDisplayedRows={({ from, to, count }) => t('common.displayedRows', { from, to, count })}
         />
       </Paper>
     </>

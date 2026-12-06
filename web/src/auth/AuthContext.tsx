@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import i18n from '../i18n'
 import { api, refreshAccessToken, tokenStore, type Schemas } from '../api/client'
 
 export type Role = 'Analyst' | 'Admin'
@@ -15,15 +16,15 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
-// The API answers in English; the UI shows its own Ukrainian text by status code.
+// The API answers in English; the UI shows its own text (in the UI language) by status code.
 function loginErrorMessage(status: number): string {
   switch (status) {
     case 401:
-      return 'Невірний e-mail або пароль, або обліковий запис тимчасово заблоковано.'
+      return i18n.t('auth.invalidCredentials')
     case 429:
-      return 'Забагато спроб. Спробуйте за хвилину.'
+      return i18n.t('auth.tooManyAttempts')
     default:
-      return 'Не вдалося увійти. Спробуйте пізніше.'
+      return i18n.t('auth.loginFailed')
   }
 }
 

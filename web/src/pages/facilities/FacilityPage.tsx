@@ -15,16 +15,19 @@ import {
 } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { api, unwrap, type Schemas } from '../../api/client'
+import { api, isNotFound, unwrap, type Schemas } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { PriorityChip } from '../../components/PriorityChip'
 import { formatPercent, formatTonnes } from '../../format'
+import { useNames } from '../../i18n/names'
 
 type Facility = Schemas['FacilityDetailsDto']
 
 export function FacilityPage() {
+  const { t } = useTranslation()
   const id = Number(useParams().id)
   const { hasRole } = useAuth()
 
@@ -36,12 +39,12 @@ export function FacilityPage() {
 
   if (facility.isLoading) return <CircularProgress />
   if (facility.error || !facility.data) {
-    return <Alert severity="warning">{facility.error?.message ?? 'Підприємство не знайдено.'}</Alert>
+    return <Alert severity="warning">{facility.error && !isNotFound(facility.error) ? facility.error.message : t('facilities.notFound')}</Alert>
   }
 
   return (
     <>
-      <Typography variant="h4">{facility.data.name || '(без назви)'}</Typography>
+      <Typography variant="h4">{facility.data.name || t('common.noName')}</Typography>
       <Typography color="text.secondary" gutterBottom>
         {facility.data.parentCompanyName}
       </Typography>
@@ -55,21 +58,23 @@ export function FacilityPage() {
 }
 
 function FacilityInfo({ facility: f }: { facility: Facility }) {
+  const { t } = useTranslation()
+  const names = useNames()
   const rows: [string, string | null | undefined][] = [
     ['ID', String(f.id)],
     ['INSPIRE ID', f.inspireId],
-    ['Країна', f.countryName],
-    ['Адреса', [f.streetName, f.city].filter(Boolean).join(', ')],
-    ['Координати', f.latitude != null ? `${f.latitude}, ${f.longitude}` : null],
-    ['Сектор', f.sectorCode && `${f.sectorCode}. ${f.sectorName}`],
-    ['Вид діяльності', f.activityCode && `${f.activityCode}. ${f.activityName}`],
+    [t('common.country'), names.country(f.countryCode, f.countryName)],
+    [t('facilities.address'), [f.streetName, f.city].filter(Boolean).join(', ')],
+    [t('facilities.coordinates'), f.latitude != null ? `${f.latitude}, ${f.longitude}` : null],
+    [t('common.sector'), f.sectorCode && `${f.sectorCode}. ${names.sector(f.sectorCode, f.sectorName)}`],
+    [t('facilities.activity'), f.activityCode && `${f.activityCode}. ${f.activityName}`],
     ['NACE', f.naceCode && `${f.naceCode}. ${f.naceName}`],
-    ['Кластер', f.cluster?.code && `${f.cluster.code}. ${f.cluster.name}`],
+    [t('facilities.cluster'), f.cluster?.code && `${f.cluster.code}. ${f.cluster.name}`],
   ]
   return (
     <Paper sx={{ p: 2 }}>
       <Typography variant="h6" gutterBottom>
-        Відомості
+        {t('facilities.info')}
       </Typography>
       <Table size="small">
         <TableBody>
@@ -88,6 +93,7 @@ function FacilityInfo({ facility: f }: { facility: Facility }) {
 }
 
 function EmissionsChart({ facilityId }: { facilityId: number }) {
+  const { t } = useTranslation()
   const color = useTheme().palette.primary.main
   const emissions = useQuery({
     queryKey: ['facility', facilityId, 'emissions'],
@@ -113,13 +119,13 @@ function EmissionsChart({ facilityId }: { facilityId: number }) {
     <Paper sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
         <Typography variant="h6" sx={{ flexGrow: 1 }}>
-          Викиди за роками
+          {t('facilities.emissionsByYear')}
         </Typography>
         {pollutants.length > 0 && (
           <TextField
             select
             size="small"
-            label="Забруднювач"
+            label={t('common.pollutant')}
             value={pollutant}
             onChange={(e) => setChosen(e.target.value)}
             sx={{ minWidth: 260 }}
@@ -136,7 +142,7 @@ function EmissionsChart({ facilityId }: { facilityId: number }) {
         {emissions.isLoading ? (
           <CircularProgress />
         ) : series.length === 0 ? (
-          <Alert severity="info">Підприємство не звітувало про викиди.</Alert>
+          <Alert severity="info">{t('facilities.noEmissions')}</Alert>
         ) : (
           <ResponsiveContainer>
             <LineChart data={series} margin={{ top: 8, right: 24 }}>
@@ -146,8 +152,8 @@ function EmissionsChart({ facilityId }: { facilityId: number }) {
               <Tooltip
                 formatter={(value, _, item) => {
                   const row = item.payload as (typeof series)[number]
-                  const accidental = row.accidentalReleaseKg ? `, з них аварійні ${formatTonnes(row.accidentalReleaseKg)}` : ''
-                  return [`${formatTonnes(Number(value))}${accidental}`, 'Викиди']
+                  const accidental = row.accidentalReleaseKg ? t('facilities.accidental', { value: formatTonnes(row.accidentalReleaseKg) }) : ''
+                  return [`${formatTonnes(Number(value))}${accidental}`, t('common.releases')]
                 }}
               />
               <Line dataKey="releaseKg" stroke={color} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
@@ -160,6 +166,7 @@ function EmissionsChart({ facilityId }: { facilityId: number }) {
 }
 
 function FacilityAssessments({ facilityId }: { facilityId: number }) {
+  const { t } = useTranslation()
   const assessments = useQuery({
     queryKey: ['assessments', 'facility', facilityId],
     queryFn: () =>
@@ -172,22 +179,22 @@ function FacilityAssessments({ facilityId }: { facilityId: number }) {
   return (
     <Paper sx={{ p: 2, mt: 3 }}>
       <Typography variant="h6" gutterBottom>
-        Висновки експертної системи
+        {t('facilities.conclusions')}
       </Typography>
       {assessments.isLoading && <CircularProgress />}
       {assessments.error && <Alert severity="error">{assessments.error.message}</Alert>}
-      {!assessments.isLoading && items.length === 0 && <Alert severity="info">Висновків немає.</Alert>}
+      {!assessments.isLoading && items.length === 0 && <Alert severity="info">{t('facilities.noConclusions')}</Alert>}
       {items.length > 0 && (
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Рік</TableCell>
-              <TableCell>Забруднювач</TableCell>
-              <TableCell align="right">Викиди</TableCell>
-              <TableCell align="right">Індекс тренду</TableCell>
-              <TableCell align="right">Частка в країні</TableCell>
-              <TableCell>Пріоритет</TableCell>
-              <TableCell>Прогноз</TableCell>
+              <TableCell>{t('common.year')}</TableCell>
+              <TableCell>{t('common.pollutant')}</TableCell>
+              <TableCell align="right">{t('common.releases')}</TableCell>
+              <TableCell align="right">{t('common.trendIndex')}</TableCell>
+              <TableCell align="right">{t('common.countryShare')}</TableCell>
+              <TableCell>{t('common.priority')}</TableCell>
+              <TableCell>{t('common.forecast')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
