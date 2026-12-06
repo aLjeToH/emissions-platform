@@ -1,6 +1,8 @@
 using Emissions.Application.Auth;
 using Emissions.Application.Facilities;
 using Emissions.Application.References;
+using Emissions.Application.Stats;
+using Emissions.Infrastructure.Persistence.Sql;
 using Emissions.Infrastructure.Authentication;
 using Emissions.Infrastructure.Identity;
 using Emissions.Infrastructure.Persistence.App;
@@ -46,6 +48,10 @@ public static class DependencyInjection
 
         services.AddScoped<IReferenceDataQueries, ReferenceDataQueries>();
         services.AddScoped<IFacilityQueries, FacilityQueries>();
+
+        // Dapper: heavy aggregations and stored procedure calls.
+        services.AddSingleton(new SqlConnectionFactory(connectionString));
+        services.AddScoped<IStatsQueries, StatsQueries>();
 
         AddIdentityAndTokens(services, configuration);
 
