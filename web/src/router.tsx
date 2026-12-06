@@ -4,6 +4,8 @@ import { AppLayout } from './layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MapPage } from './pages/MapPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { UsersPage } from './pages/UsersPage'
 import { AuditPage } from './pages/rules/AuditPage'
 import { RulePage } from './pages/rules/RulePage'
 import { RulesPage } from './pages/rules/RulesPage'
@@ -12,7 +14,7 @@ import { AssessmentPage } from './pages/assessments/AssessmentPage'
 import { AssessmentsPage } from './pages/assessments/AssessmentsPage'
 import { FacilitiesPage } from './pages/facilities/FacilitiesPage'
 import { FacilityPage } from './pages/facilities/FacilityPage'
-import { ComingSoon, ForbiddenPage, NotFoundPage } from './pages/StatusPages'
+import { ForbiddenPage, NotFoundPage } from './pages/StatusPages'
 
 export const router = createBrowserRouter([
   {
@@ -74,11 +76,12 @@ export const router = createBrowserRouter([
         path: '/users',
         element: (
           <RequireRole roles={['Admin']}>
-            <ComingSoon title="Користувачі" />
+            <UsersPage />
           </RequireRole>
         ),
       },
       { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
       { path: '/forbidden', element: <ForbiddenPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

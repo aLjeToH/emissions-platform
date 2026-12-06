@@ -1,6 +1,6 @@
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -64,6 +64,12 @@ export function LoginPage() {
             <Button type="submit" variant="contained" disabled={busy}>
               {busy ? 'Вхід…' : 'Увійти'}
             </Button>
+            <Typography variant="body2">
+              Немає облікового запису?{' '}
+              <Link component={RouterLink} to="/register">
+                Зареєструватися
+              </Link>
+            </Typography>
           </Stack>
         </Box>
       </Paper>
