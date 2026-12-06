@@ -1719,6 +1719,7 @@ export interface components {
             year?: number;
             status?: string | null;
             requestedBy?: string | null;
+            requestedByEmail?: string | null;
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */

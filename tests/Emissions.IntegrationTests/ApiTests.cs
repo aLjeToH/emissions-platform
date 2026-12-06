@@ -234,6 +234,10 @@ public class AnalysisRunTests(ApiFixture api)
 
         Assert.Equal("Completed", run.Status);
         Assert.Equal(2831, run.ProcessedCount); // cases of 2022 in the seed (PL, AT, HU)
+        Assert.Equal("analyst@demo.local", run.RequestedByEmail);
+
+        var list = await analyst.GetFromJsonAsync<PagedResult<AnalysisRunDto>>("/api/v1/analysis-runs");
+        Assert.Equal("analyst@demo.local", list!.Items.Single(r => r.Id == run.Id).RequestedByEmail);
     }
 }
 

@@ -3,11 +3,14 @@ using FluentValidation;
 
 namespace Emissions.Application.Analysis;
 
+/// <param name="RequestedBy">Id of the user who queued the run.</param>
+/// <param name="RequestedByEmail">E-mail of that user; null if the account no longer exists.</param>
 public sealed record AnalysisRunDto(
     int Id,
     int Year,
     string Status,
     string RequestedBy,
+    string? RequestedByEmail,
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,

@@ -140,7 +140,7 @@ export function AnalysisRunsPage() {
                   <TableCell>
                     <Chip size="small" label={t(`runs.statuses.${status}`, { defaultValue: status })} color={statusColor[status] ?? 'default'} />
                   </TableCell>
-                  <TableCell>{r.requestedBy}</TableCell>
+                  <TableCell title={r.requestedBy ?? undefined}>{r.requestedByEmail ?? r.requestedBy}</TableCell>
                   <TableCell>{formatDateTime(r.createdAt)}</TableCell>
                   <TableCell align="right">{r.durationSeconds != null ? t('runs.seconds', { value: r.durationSeconds.toFixed(1) }) : '—'}</TableCell>
                   <TableCell align="right">{r.processedCount ?? '—'}</TableCell>
