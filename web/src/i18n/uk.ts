@@ -137,7 +137,7 @@ export const uk = {
     sectorGroup: 'Група сектору',
     firedRules: 'Правила, що спрацювали',
     firedRulesHint: "Виділені правила вибрані під час розв'язання конфлікту; решта спрацювали, але не вплинули на висновок.",
-    ukTextsNote: '',
+    ukTextsNote: '', // shown only in other languages: the texts are already Ukrainian
   },
   runs: {
     title: 'Запуски аналізу',

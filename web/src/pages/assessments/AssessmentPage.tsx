@@ -45,7 +45,7 @@ const kg = (value: number | null | undefined) => (value != null ? formatTonnes(v
 const pct = (value: number | null | undefined) => (value != null ? formatPercent(value) : null)
 
 export function AssessmentPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const names = useNames()
   const { facilityId, pollutant, year } = useParams()
   const query = useQuery({
@@ -98,7 +98,7 @@ export function AssessmentPage() {
           {t('common.explain')}
         </Typography>
         <Typography sx={{ whiteSpace: 'pre-line' }}>{a.explanationUa}</Typography>
-        {t('assessments.ukTextsNote') && (
+        {i18n.language !== 'uk' && (
           <Typography variant="caption" color="text.secondary">
             {t('assessments.ukTextsNote')}
           </Typography>
