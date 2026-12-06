@@ -1,3 +1,6 @@
+using Emissions.Application.Facilities;
+using Emissions.Application.References;
+using Emissions.Infrastructure.Persistence.Queries;
 using Emissions.Infrastructure.Persistence.Scaffolded;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +21,9 @@ public static class DependencyInjection
             // Most of the API only reads data: no change tracking by default.
             // Writes (rules, later) opt in explicitly with AsTracking().
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+
+        services.AddScoped<IReferenceDataQueries, ReferenceDataQueries>();
+        services.AddScoped<IFacilityQueries, FacilityQueries>();
 
         return services;
     }

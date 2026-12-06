@@ -8,9 +8,9 @@ namespace Emissions.UnitTests.Architecture;
 /// </summary>
 public class LayerDependencyTests
 {
-    private static readonly Assembly Domain = typeof(Domain.AssemblyReference).Assembly;
-    private static readonly Assembly Application = typeof(Application.AssemblyReference).Assembly;
-    private static readonly Assembly Infrastructure = typeof(Infrastructure.AssemblyReference).Assembly;
+    private static readonly Assembly Domain = typeof(global::Emissions.Domain.AssemblyReference).Assembly;
+    private static readonly Assembly Application = typeof(global::Emissions.Application.AssemblyReference).Assembly;
+    private static readonly Assembly Infrastructure = typeof(global::Emissions.Infrastructure.AssemblyReference).Assembly;
 
     [Fact]
     public void Domain_does_not_reference_other_layers_or_frameworks()
