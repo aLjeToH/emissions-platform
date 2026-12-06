@@ -1,16 +1,72 @@
-var builder = WebApplication.CreateBuilder(args);
+using System.Globalization;
+using System.Reflection;
+using Emissions.Api.ErrorHandling;
+using Serilog;
 
-builder.Services.AddControllers();
+// Bootstrap logger: catches errors that happen before the host (and its configuration) is built.
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
+    .CreateBootstrapLogger();
 
-var app = builder.Build();
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
 
-app.UseHttpsRedirection();
+    // Serilog reads sinks and levels from the "Serilog" section of appsettings.
+    builder.Services.AddSerilog((services, configuration) => configuration
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
 
-app.UseAuthorization();
+    builder.Services.AddControllers();
 
-app.MapControllers();
+    // Errors: RFC 7807 ProblemDetails for exceptions and for empty error status codes (404, 405...).
+    builder.Services.AddProblemDetails(options =>
+        options.CustomizeProblemDetails = context =>
+            context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-await app.RunAsync();
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(options =>
+    {
+        options.SwaggerDoc("v1", new() { Title = "EU Emissions Platform API", Version = "v1" });
+
+        var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+        options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
+    });
+
+    var app = builder.Build();
+
+    app.UseExceptionHandler();
+    app.UseStatusCodePages();
+
+    // One structured log line per request: method, path, status code, elapsed time.
+    app.UseSerilogRequestLogging();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
+
+    app.UseHttpsRedirection();
+
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    await app.RunAsync();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    // HostAbortedException is thrown on purpose by design-time tools (dotnet ef); not an error.
+    Log.Fatal(ex, "Application terminated unexpectedly");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
 
 /// <summary>
 /// Makes the entry point visible to integration tests (WebApplicationFactory&lt;Program&gt;).
