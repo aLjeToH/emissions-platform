@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Build and test (backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+      # Only for "dotnet ef migrations script" (it starts the API host but does not connect).
+      ConnectionStrings__EmissionsDw: "Server=localhost;Database=unused;User Id=unused;Password=unused;TrustServerCertificate=True"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore Emissions.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build Emissions.slnx --configuration Release --no-restore
+
+      - name: Check that the seed app schema matches the EF Core migrations
+        run: |
+          dotnet dotnet-ef migrations script --idempotent --context AppDbContext \
+            --project src/Emissions.Infrastructure --startup-project src/Emissions.Api \
+            --configuration Release --no-build --output "$RUNNER_TEMP/app_schema.sql"
+          if ! diff -u --strip-trailing-cr db/seed/03_app_schema.sql "$RUNNER_TEMP/app_schema.sql"; then
+            echo "::error file=db/seed/03_app_schema.sql::Out of date. Regenerate it with 'dotnet ef migrations script --idempotent --context AppDbContext ...'."
+            exit 1
+          fi
+
+      # Integration tests start SQL Server in Docker (Testcontainers); the runner has Docker.
+      - name: Test (unit + integration) with coverage
+        run: >
+          dotnet test Emissions.slnx --configuration Release --no-build
+          --collect "XPlat Code Coverage" --results-directory "$RUNNER_TEMP/test-results"
+          --logger "trx"
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/test-results
+          retention-days: 14
