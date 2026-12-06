@@ -9,4 +9,8 @@ internal static class ClaimsPrincipalExtensions
     public static string GetRequiredUserId(this ClaimsPrincipal user) =>
         user.FindFirst(JwtOptions.UserIdClaimType)?.Value
         ?? throw new InvalidOperationException("Authenticated user has no 'sub' claim.");
+
+    /// <summary>The e-mail ("email" claim) of an authenticated request; empty when the token has none.</summary>
+    public static string GetEmail(this ClaimsPrincipal user) =>
+        user.FindFirst(JwtOptions.NameClaimType)?.Value ?? string.Empty;
 }

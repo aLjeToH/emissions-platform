@@ -4,6 +4,8 @@ using Emissions.Infrastructure.Analysis;
 using Emissions.Application.Auth;
 using Emissions.Application.Facilities;
 using Emissions.Application.References;
+using Emissions.Application.Rules;
+using Emissions.Infrastructure.Rules;
 using Emissions.Application.Stats;
 using Emissions.Infrastructure.Persistence.Sql;
 using Emissions.Infrastructure.Authentication;
@@ -62,6 +64,9 @@ public static class DependencyInjection
         services.AddScoped<InferenceRunner>();
         services.AddScoped<IAnalysisRunService, AnalysisRunService>();
         services.AddHostedService<AnalysisRunWorker>();
+
+        // Knowledge base: rules with RowVersion and audit.
+        services.AddScoped<IRuleService, RuleService>();
 
         AddIdentityAndTokens(services, configuration);
 
