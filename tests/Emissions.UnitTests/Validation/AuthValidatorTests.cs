@@ -42,10 +42,16 @@ public class AuthValidatorTests
     }
 
     [Fact]
-    public void Refresh_requires_token()
+    public void Refresh_token_may_be_empty_because_browsers_send_it_in_a_cookie()
+    {
+        new RefreshRequestValidator().TestValidate(new RefreshRequest(null)).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Refresh_token_longer_than_200_characters_is_rejected()
     {
         new RefreshRequestValidator()
-            .TestValidate(new RefreshRequest(""))
+            .TestValidate(new RefreshRequest(new string('x', 201)))
             .ShouldHaveValidationErrorFor(r => r.RefreshToken);
     }
 }

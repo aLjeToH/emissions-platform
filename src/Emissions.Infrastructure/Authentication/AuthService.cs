@@ -74,6 +74,11 @@ internal sealed partial class AuthService(
 
     public async Task<AuthResult<TokenResponse>> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrEmpty(request.RefreshToken))
+        {
+            return AuthResult.Failure<TokenResponse>(AuthError.InvalidRefreshToken);
+        }
+
         var hash = TokenService.HashRefreshToken(request.RefreshToken);
         var stored = await db.RefreshTokens
             .AsNoTracking()
@@ -138,6 +143,11 @@ internal sealed partial class AuthService(
 
     public async Task LogoutAsync(string userId, LogoutRequest request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrEmpty(request.RefreshToken))
+        {
+            return;
+        }
+
         var hash = TokenService.HashRefreshToken(request.RefreshToken);
         await db.RefreshTokens
             .Where(t => t.TokenHash == hash && t.UserId == userId && t.RevokedAt == null)

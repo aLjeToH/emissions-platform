@@ -27,10 +27,10 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 
 public sealed class RefreshRequestValidator : AbstractValidator<RefreshRequest>
 {
-    public RefreshRequestValidator() => RuleFor(r => r.RefreshToken).NotEmpty().MaximumLength(200);
+    public RefreshRequestValidator() => RuleFor(r => r.RefreshToken).MaximumLength(200);
 }
 
 public sealed class LogoutRequestValidator : AbstractValidator<LogoutRequest>
 {
-    public LogoutRequestValidator() => RuleFor(r => r.RefreshToken).NotEmpty().MaximumLength(200);
+    public LogoutRequestValidator() => RuleFor(r => r.RefreshToken).MaximumLength(200);
 }

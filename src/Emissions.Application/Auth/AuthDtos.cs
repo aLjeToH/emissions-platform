@@ -4,17 +4,19 @@ namespace Emissions.Application.Auth;
 
 public sealed record RegisterRequest(string Email, string Password);
 
-public sealed record LoginRequest(string Email, string Password);
+/// <param name="UseRefreshCookie">Browsers: the refresh token goes into an HttpOnly cookie instead of the body.</param>
+public sealed record LoginRequest(string Email, string Password, bool UseRefreshCookie = false);
 
-public sealed record RefreshRequest(string RefreshToken);
+/// <summary>The token may be empty when the browser sends it in the HttpOnly cookie.</summary>
+public sealed record RefreshRequest(string? RefreshToken);
 
-public sealed record LogoutRequest(string RefreshToken);
+public sealed record LogoutRequest(string? RefreshToken);
 
 /// <summary>Access token (short-lived JWT) and refresh token (long-lived, single use).</summary>
 public sealed record TokenResponse(
     string AccessToken,
     DateTimeOffset AccessTokenExpiresAt,
-    string RefreshToken,
+    string? RefreshToken, // null when it was set as an HttpOnly cookie
     DateTimeOffset RefreshTokenExpiresAt,
     string TokenType = "Bearer");
 

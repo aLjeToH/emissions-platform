@@ -81,6 +81,9 @@ public sealed class ApiFixture : IAsyncLifetime
         await _sql.DisposeAsync();
     }
 
+    /// <summary>A new client with its own cookie container (like a separate browser).</summary>
+    public HttpClient CreateClient() => _factory!.CreateClient();
+
     /// <summary>A client that sends the access token of the given user.</summary>
     public async Task<HttpClient> ClientForAsync(string email, string password = DemoPassword)
     {

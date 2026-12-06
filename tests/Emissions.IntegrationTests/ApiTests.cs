@@ -28,6 +28,32 @@ public class AuthAndRolesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Browser_flow_keeps_the_refresh_token_in_an_HttpOnly_cookie()
+    {
+        // A fresh client per test: the cookie container must start empty.
+        using var browser = api.CreateClient();
+
+        var login = await browser.PostAsJsonAsync("/api/v1/auth/login",
+            new { email = "analyst@demo.local", password = ApiFixture.DemoPassword, useRefreshCookie = true });
+        var setCookie = Assert.Single(login.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("emissions_refresh=", setCookie, StringComparison.Ordinal);
+        Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Null((await login.Content.ReadFromJsonAsync<TokenResponse>())!.RefreshToken);
+
+        // Refresh with an empty body: the token comes from the cookie, the new one goes back into it.
+        var refresh = await browser.PostAsync("/api/v1/auth/refresh", null);
+        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
+        var tokens = await refresh.Content.ReadFromJsonAsync<TokenResponse>();
+        Assert.Null(tokens!.RefreshToken);
+        Assert.False(string.IsNullOrEmpty(tokens.AccessToken));
+
+        // Without the cookie (another client) refresh is impossible.
+        using var other = api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await other.PostAsync("/api/v1/auth/refresh", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Me_without_token_is_401_problem_details()
     {
         var response = await api.Client.GetAsync("/api/v1/auth/me");
