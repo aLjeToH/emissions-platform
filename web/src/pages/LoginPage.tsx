@@ -21,8 +21,8 @@ export function LoginPage() {
     if (status === 'signedIn') navigate(from, { replace: true })
   }, [status, from, navigate])
 
-  const emailError = submitted && !emailPattern.test(email) ? 'Enter a valid e-mail.' : null
-  const passwordError = submitted && password.length === 0 ? 'Enter the password.' : null
+  const emailError = submitted && !emailPattern.test(email) ? 'Введіть коректний e-mail.' : null
+  const passwordError = submitted && password.length === 0 ? 'Введіть пароль.' : null
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -38,7 +38,7 @@ export function LoginPage() {
     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
       <Paper sx={{ p: 4, width: '100%', maxWidth: 420 }}>
         <Typography variant="h5" gutterBottom>
-          Log in
+          Вхід
         </Typography>
         <Box component="form" noValidate onSubmit={(e) => void handleSubmit(e)}>
           <Stack spacing={2}>
@@ -53,7 +53,7 @@ export function LoginPage() {
               helperText={emailError}
             />
             <TextField
-              label="Password"
+              label="Пароль"
               type="password"
               autoComplete="current-password"
               value={password}
@@ -62,7 +62,7 @@ export function LoginPage() {
               helperText={passwordError}
             />
             <Button type="submit" variant="contained" disabled={busy}>
-              {busy ? 'Logging in…' : 'Log in'}
+              {busy ? 'Вхід…' : 'Увійти'}
             </Button>
           </Stack>
         </Box>

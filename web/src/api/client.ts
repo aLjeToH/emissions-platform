@@ -76,7 +76,7 @@ async function authFetch(request: Request): Promise<Response> {
 export const api = createClient<paths>({ baseUrl: '', fetch: authFetch })
 
 /** Title of an RFC 7807 problem response, or a generic message. */
-export function problemTitle(error: unknown, fallback = 'Something went wrong.'): string {
+export function problemTitle(error: unknown, fallback = 'Щось пішло не так.'): string {
   if (error && typeof error === 'object' && 'title' in error && typeof error.title === 'string') {
     return error.title
   }

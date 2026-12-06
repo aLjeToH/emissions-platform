@@ -8,14 +8,14 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: '/', element: <ComingSoon title="Dashboard" /> },
-      { path: '/map', element: <ComingSoon title="Map" /> },
-      { path: '/facilities', element: <ComingSoon title="Facilities" /> },
+      { path: '/', element: <ComingSoon title="Огляд" /> },
+      { path: '/map', element: <ComingSoon title="Мапа" /> },
+      { path: '/facilities', element: <ComingSoon title="Підприємства" /> },
       {
         path: '/assessments',
         element: (
           <RequireRole roles={['Analyst', 'Admin']}>
-            <ComingSoon title="Assessments" />
+            <ComingSoon title="Оцінки" />
           </RequireRole>
         ),
       },
@@ -23,7 +23,7 @@ export const router = createBrowserRouter([
         path: '/analysis-runs',
         element: (
           <RequireRole roles={['Analyst', 'Admin']}>
-            <ComingSoon title="Analysis runs" />
+            <ComingSoon title="Запуски аналізу" />
           </RequireRole>
         ),
       },
@@ -31,7 +31,7 @@ export const router = createBrowserRouter([
         path: '/rules',
         element: (
           <RequireRole roles={['Admin']}>
-            <ComingSoon title="Knowledge base" />
+            <ComingSoon title="База знань" />
           </RequireRole>
         ),
       },
@@ -39,7 +39,7 @@ export const router = createBrowserRouter([
         path: '/audit',
         element: (
           <RequireRole roles={['Admin']}>
-            <ComingSoon title="Audit log" />
+            <ComingSoon title="Журнал змін" />
           </RequireRole>
         ),
       },
@@ -47,7 +47,7 @@ export const router = createBrowserRouter([
         path: '/users',
         element: (
           <RequireRole roles={['Admin']}>
-            <ComingSoon title="Users" />
+            <ComingSoon title="Користувачі" />
           </RequireRole>
         ),
       },

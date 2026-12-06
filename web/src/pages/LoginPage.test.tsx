@@ -22,22 +22,22 @@ describe('LoginPage', () => {
   it('validates the fields before calling the API', async () => {
     renderPage()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }))
 
-    expect(screen.getByText('Enter a valid e-mail.')).toBeInTheDocument()
-    expect(screen.getByText('Enter the password.')).toBeInTheDocument()
+    expect(screen.getByText('Введіть коректний e-mail.')).toBeInTheDocument()
+    expect(screen.getByText('Введіть пароль.')).toBeInTheDocument()
     expect(login).not.toHaveBeenCalled()
   })
 
   it('shows the error returned by the API', async () => {
-    login.mockResolvedValueOnce('Invalid e-mail or password.')
+    login.mockResolvedValueOnce('Невірний e-mail або пароль.')
     renderPage()
 
     await userEvent.type(screen.getByLabelText('E-mail'), 'analyst@demo.local')
-    await userEvent.type(screen.getByLabelText('Password'), 'wrong')
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await userEvent.type(screen.getByLabelText('Пароль'), 'wrong')
+    await userEvent.click(screen.getByRole('button', { name: 'Увійти' }))
 
     expect(login).toHaveBeenCalledWith('analyst@demo.local', 'wrong')
-    expect(await screen.findByText('Invalid e-mail or password.')).toBeInTheDocument()
+    expect(await screen.findByText('Невірний e-mail або пароль.')).toBeInTheDocument()
   })
 })

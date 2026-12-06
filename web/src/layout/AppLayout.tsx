@@ -10,14 +10,14 @@ interface NavItem {
 
 // The menu shows only what the user's roles allow; the API enforces the same rules.
 const navItems: NavItem[] = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/map', label: 'Map' },
-  { to: '/facilities', label: 'Facilities' },
-  { to: '/assessments', label: 'Assessments', roles: ['Analyst', 'Admin'] },
-  { to: '/analysis-runs', label: 'Analysis runs', roles: ['Analyst', 'Admin'] },
-  { to: '/rules', label: 'Knowledge base', roles: ['Admin'] },
-  { to: '/audit', label: 'Audit log', roles: ['Admin'] },
-  { to: '/users', label: 'Users', roles: ['Admin'] },
+  { to: '/', label: 'Огляд' },
+  { to: '/map', label: 'Мапа' },
+  { to: '/facilities', label: 'Підприємства' },
+  { to: '/assessments', label: 'Оцінки', roles: ['Analyst', 'Admin'] },
+  { to: '/analysis-runs', label: 'Запуски аналізу', roles: ['Analyst', 'Admin'] },
+  { to: '/rules', label: 'База знань', roles: ['Admin'] },
+  { to: '/audit', label: 'Журнал змін', roles: ['Admin'] },
+  { to: '/users', label: 'Користувачі', roles: ['Admin'] },
 ]
 
 export function AppLayout() {
@@ -30,7 +30,7 @@ export function AppLayout() {
       <AppBar position="sticky" color="primary">
         <Toolbar sx={{ gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="h6" sx={{ mr: 2, whiteSpace: 'nowrap' }}>
-            EU Emissions
+            Викиди ЄС
           </Typography>
           <Box component="nav" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, flexGrow: 1 }}>
             {visible.map((item) => (
@@ -52,12 +52,12 @@ export function AppLayout() {
                 {user.email}
               </Typography>
               <Button color="inherit" onClick={() => void logout().then(() => navigate('/'))}>
-                Log out
+                Вийти
               </Button>
             </>
           ) : (
             <Button color="inherit" component={NavLink} to="/login">
-              Log in
+              Увійти
             </Button>
           )}
         </Toolbar>

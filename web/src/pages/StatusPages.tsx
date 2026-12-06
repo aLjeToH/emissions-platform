@@ -7,15 +7,15 @@ export function ComingSoon({ title }: { title: string }) {
       <Typography variant="h4" gutterBottom>
         {title}
       </Typography>
-      <Alert severity="info">This page is part of the next steps of stage 5.</Alert>
+      <Alert severity="info">Ця сторінка ще в розробці.</Alert>
     </>
   )
 }
 
 export function ForbiddenPage() {
-  return <Alert severity="warning">You do not have access to this page.</Alert>
+  return <Alert severity="warning">У вас немає доступу до цієї сторінки.</Alert>
 }
 
 export function NotFoundPage() {
-  return <Alert severity="info">Page not found.</Alert>
+  return <Alert severity="info">Сторінку не знайдено.</Alert>
 }

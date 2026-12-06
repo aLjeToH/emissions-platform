@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, problemTitle, refreshAccessToken, tokenStore, type Schemas } from '../api/client'
+import { api, refreshAccessToken, tokenStore, type Schemas } from '../api/client'
 
 export type Role = 'Analyst' | 'Admin'
 type User = Schemas['CurrentUserDto']
@@ -14,6 +14,18 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | null>(null)
+
+// The API answers in English; the UI shows its own Ukrainian text by status code.
+function loginErrorMessage(status: number): string {
+  switch (status) {
+    case 401:
+      return 'Невірний e-mail або пароль, або обліковий запис тимчасово заблоковано.'
+    case 429:
+      return 'Забагато спроб. Спробуйте за хвилину.'
+    default:
+      return 'Не вдалося увійти. Спробуйте пізніше.'
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('restoring')
@@ -47,11 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const { data, error } = await api.POST('/api/v1/auth/login', {
+      const { data, response } = await api.POST('/api/v1/auth/login', {
         body: { email, password, useRefreshCookie: true },
       })
       if (!data) {
-        return problemTitle(error, 'Login failed.')
+        return loginErrorMessage(response.status)
       }
       tokenStore.set(data.accessToken ?? null)
       await loadUser()
